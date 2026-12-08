@@ -1,0 +1,915 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>여행 플래너</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  :root{
+    --bg: #eef4fb; --bg2: #dce8f7; --card: #ffffff; --card-border: #e2e8f0;
+    --text: #1e293b; --text-dim: #64748b; --accent: #2563eb; --accent-soft: #dbeafe;
+    --ok: #059669;
+    --shadow: 0 4px 16px rgba(30, 64, 175, 0.08); --shadow-lg: 0 12px 32px rgba(30, 64, 175, 0.12);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg: #0b1220; --bg2: #0f1830; --card: #141d33; --card-border: #22304d;
+      --text: #e6ecf7; --text-dim: #93a1bd; --accent: #60a5fa; --accent-soft: #1e3a6a;
+      --ok: #34d399;
+      --shadow: 0 4px 16px rgba(0,0,0,0.35); --shadow-lg: 0 12px 32px rgba(0,0,0,0.45);
+    }
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family: -apple-system, "Segoe UI", "Malgun Gothic", Pretendard, Roboto, sans-serif;
+    background: linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+    color: var(--text); min-height:100vh; padding: 24px clamp(12px, 1.5vw, 28px) 60px;
+  }
+  .wrap{max-width: 1900px; margin: 0 auto;}
+  header.top{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom: 20px; flex-wrap: wrap;}
+  h1{font-size: 22px; margin: 0 0 4px; letter-spacing:-0.02em;}
+  .subtitle{color: var(--text-dim); font-size: 13px; margin:0;}
+  .refresh-box{display:flex; flex-direction:column; align-items:flex-end; gap:4px;}
+  #refreshBtn{
+    border:none; background: var(--accent); color:#fff; font-size:13px; font-weight:600;
+    padding:8px 14px; border-radius:999px; cursor:pointer; display:flex; align-items:center; gap:6px;
+    box-shadow: var(--shadow); transition: transform .15s ease, opacity .15s ease;
+  }
+  #refreshBtn:hover{opacity:.9;}
+  #refreshBtn:active{transform: scale(0.96);}
+  #refreshBtn.loading .spin{animation: spin 0.9s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .updated{font-size:11px; color: var(--text-dim);}
+
+  .tabs{display:flex; gap:8px; margin-bottom:18px; overflow-x:auto; padding-bottom:2px;}
+  .tab{
+    flex: 0 0 auto; padding:10px 16px; border-radius: 14px; background: var(--card);
+    border:1px solid var(--card-border); cursor:pointer; text-align:center; min-width:84px;
+    box-shadow: var(--shadow); user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:manipulation;
+  }
+  .tab .d{font-size:11px; color:var(--text-dim);}
+  .tab .n{font-size:15px; font-weight:700;}
+  .tab.active{background: var(--accent); border-color: var(--accent);}
+  .tab.active .d, .tab.active .n{color:#fff;}
+  .tab .dayIdx{font-size:8.5px; color:var(--text-dim); margin-top:2px; white-space:nowrap;}
+  .tab.active .dayIdx{color:rgba(255,255,255,0.85);}
+
+  .panel{display:none;}
+  .panel.active{display:block; animation: fade .25s ease;}
+  @keyframes fade{from{opacity:0; transform: translateY(4px);} to{opacity:1; transform:none;}}
+
+  .summary{display:flex; gap:14px; flex-wrap:wrap; margin-bottom:16px;}
+  .stat{background: var(--card); border:1px solid var(--card-border); border-radius:16px; padding:14px 18px; flex:1; min-width:120px; box-shadow: var(--shadow);}
+  .stat .label{font-size:11px; color:var(--text-dim); margin-bottom:4px;}
+  .stat .value{font-size:20px; font-weight:700;}
+  .stat .value.hi{color:#ef4444;}
+  .stat .value.lo{color:#3b82f6;}
+  .stat .value.rain{color:#0ea5e9;}
+  .stat .sub{font-size:11px; color:var(--text-dim); margin-top:2px;}
+
+  .stripWrap{margin-bottom:10px;}
+  .strip{display:flex; border-radius:12px; overflow:hidden; box-shadow: var(--shadow); font-size:12px; font-weight:600; color:#fff;}
+  .strip .seg{padding:8px 4px; text-align:center; white-space:nowrap; overflow:hidden;}
+  .boundaryList{display:flex; flex-direction:column; gap:6px; margin:10px 0 4px;}
+  .boundaryRow{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    background:var(--card); border:1px solid var(--card-border); border-radius:10px; padding:6px 8px 6px 12px; font-size:12px;
+  }
+  .boundaryLabel{color:var(--text); min-width:0; overflow:hidden; text-overflow:ellipsis;}
+  .boundaryStepper{display:flex; align-items:center; gap:6px; flex:0 0 auto;}
+  .boundaryStepper button{
+    width:30px; height:30px; border-radius:8px; border:1px solid var(--card-border); background:var(--bg);
+    color:var(--text); font-size:17px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  }
+  .boundaryStepper button:active{background:var(--accent-soft);}
+  .boundaryStepper button:disabled{opacity:.35; cursor:default;}
+  .boundaryHour{font-weight:700; font-size:12.5px; min-width:46px; text-align:center;}
+  .resetBtn{display:block; margin:0 auto 12px; font-size:11.5px; color:var(--accent); background:none; border:none; cursor:pointer; padding:2px 4px; text-decoration:underline;}
+
+  .hours{display:flex; gap:10px; overflow-x:auto; padding: 4px 2px 12px;}
+  .hcard{
+    flex: 1 1 78px; min-width:78px; max-width:150px; background: var(--card); border:1px solid var(--card-border);
+    border-radius:16px; padding:14px 8px; text-align:center; box-shadow: var(--shadow); position:relative;
+  }
+  .hcard .hour{font-size:12px; color:var(--text-dim); font-weight:600;}
+  .hcard .badge{display:inline-block; font-size:9px; font-weight:700; color:#fff; padding:2px 6px; border-radius:999px; margin-top:4px;}
+  .hcard .icon{font-size:28px; margin:8px 0 4px;}
+  .hcard .temp{font-size:17px; font-weight:700;}
+  .hcard .precip{font-size:11px; margin-top:6px; padding:3px 6px; border-radius:8px; font-weight:600;}
+  .hcard .precip.none{color: var(--text-dim); background: transparent;}
+
+  .legend{font-size:11px; color:var(--text-dim); display:flex; gap:14px; flex-wrap:wrap; margin-top:6px;}
+  .legend .lg-item{display:flex; align-items:center; gap:5px;}
+  .legend .dot{width:9px; height:9px; border-radius:50%; display:inline-block;}
+
+  .banner{background: var(--accent-soft); border-radius:14px; padding:14px 16px; margin-bottom:16px; font-size:13px; display:none;}
+  .banner.show{display:block;}
+  .banner.err{background:#fee2e2; color:#991b1b;}
+
+  footer{text-align:center; font-size:11px; color:var(--text-dim); margin-top:30px;}
+
+  .modeSwitch{display:flex; gap:6px; margin-bottom:16px;}
+  .modeBtn{
+    flex:1; padding:10px 4px; border-radius:12px; border:1px solid var(--card-border); background:var(--card);
+    font-weight:700; font-size:13px; cursor:pointer; color:var(--text-dim); white-space:nowrap;
+  }
+  .modeBtn.active{background:var(--accent); color:#fff; border-color:var(--accent);}
+  @media (max-width: 420px){ .modeBtn{font-size:12px;} }
+
+  .iti-item{display:flex; align-items:stretch; gap:8px;}
+  .iti-time{flex:0 0 42px; width:42px; text-align:right; padding-top:6px; overflow:hidden;}
+  .iti-time .t{font-size:12.5px; font-weight:700; white-space:nowrap;}
+  .iti-time .dur{font-size:9.5px; color:var(--text-dim); margin-top:2px; white-space:normal; line-height:1.2;}
+  .iti-line{flex:0 0 26px; width:26px; display:flex; flex-direction:column; align-items:center;}
+  .iti-dot{
+    flex:0 0 auto; width:26px; height:26px; border-radius:50%; background:var(--card); border:2px solid var(--accent);
+    display:flex; align-items:center; justify-content:center; font-size:13px;
+  }
+  .iti-line::after{content:''; flex:1; width:2px; background:var(--card-border); margin:4px 0;}
+  .iti-item:last-child .iti-line::after{display:none;}
+  .iti-item.now .iti-dot{background:var(--accent); box-shadow:0 0 0 4px var(--accent-soft);}
+  .iti-item.now .iti-card{border-color:var(--accent); border-width:2px;}
+  .iti-card{
+    flex:1 1 auto; min-width:0; background:var(--card); border:1px solid var(--card-border); border-radius:14px;
+    padding:10px 14px; box-shadow:var(--shadow); margin-bottom:14px;
+  }
+  .iti-title-row{display:flex; justify-content:space-between; align-items:baseline; gap:8px;}
+  .iti-title{font-weight:700; font-size:14px; min-width:0; overflow-wrap:break-word;}
+  .iti-price{font-size:12px; font-weight:700; color:var(--ok); white-space:nowrap;}
+  .iti-detail{font-size:12.5px; color:var(--text); margin-top:4px; overflow-wrap:break-word;}
+  .iti-note{font-size:11.5px; color:var(--text-dim); margin-top:4px; overflow-wrap:break-word;}
+  .iti-period{font-size:12px; font-weight:700; color:var(--accent); margin:0 0 8px 50px;}
+  .iti-period:not(:first-child){margin-top:8px;}
+
+  .packGrid{display:grid; grid-template-columns:repeat(auto-fill, minmax(140px,1fr)); gap:12px;}
+  .packCard{background:var(--card); border:1px solid var(--card-border); border-radius:14px; overflow:hidden; box-shadow:var(--shadow); position:relative;}
+  .packCard img{width:100%; aspect-ratio:1/1; object-fit:cover; display:block; background:#e2e8f0; cursor:pointer;}
+  .packCard .memo{padding:8px 10px; font-size:12.5px; word-break:break-word;}
+  .packCard .delBtn{
+    position:absolute; top:6px; right:6px; width:24px; height:24px; border-radius:50%;
+    background:rgba(0,0,0,0.55); color:#fff; border:none; font-size:14px; line-height:1; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .packEmpty{text-align:center; color:var(--text-dim); font-size:13px; padding:40px 0;}
+  .fab{
+    position:fixed; right:20px; bottom:24px; width:56px; height:56px; border-radius:50%;
+    background:var(--accent); color:#fff; border:none; font-size:28px; box-shadow:var(--shadow-lg);
+    cursor:pointer; z-index:20; display:flex; align-items:center; justify-content:center;
+  }
+  .modalOverlay{position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:30; padding:20px;}
+  .modalBox{background:var(--card); border-radius:16px; padding:20px; max-width:360px; width:100%; box-shadow:var(--shadow-lg);}
+  .modalBox h3{margin:0 0 14px; font-size:16px;}
+  .modalBox input[type=file]{width:100%; margin-bottom:12px; font-size:13px; color:var(--text);}
+  .modalBox input[type=text]{width:100%; padding:10px; border-radius:10px; border:1px solid var(--card-border); font-size:13px; margin-bottom:14px; background:var(--bg); color:var(--text);}
+  .modalBox .previewImg{width:100%; max-height:160px; object-fit:contain; border-radius:10px; margin-bottom:12px; display:none; background:#f1f5f9;}
+  .modalActions{display:flex; gap:8px;}
+  .modalActions button{flex:1; padding:10px; border-radius:10px; border:none; font-weight:700; font-size:13px; cursor:pointer;}
+  .btnCancel{background:var(--bg2); color:var(--text);}
+  .btnSave{background:var(--accent); color:#fff;}
+  .btnSave:disabled{opacity:.5;}
+  .swapOptionBtn{width:100%; padding:12px; border-radius:10px; border:none; background:var(--accent); color:#fff; font-weight:700; font-size:13px; cursor:pointer;}
+  .swapOptionBtn:active{opacity:.85;}
+
+  .viewerOverlay{position:fixed; inset:0; background:rgba(0,0,0,0.85); display:flex; align-items:center; justify-content:center; z-index:40; padding:20px;}
+  .viewerBox{display:flex; flex-direction:column; align-items:center; max-width:100%; max-height:100%;}
+  .viewerBox img{max-width:100%; max-height:78vh; border-radius:12px; object-fit:contain;}
+  .viewerMemo{color:#fff; text-align:center; margin-top:14px; font-size:14px; padding:0 10px;}
+  .viewerClose{position:fixed; top:16px; right:16px; width:38px; height:38px; border-radius:50%; background:rgba(255,255,255,0.15); color:#fff; border:none; font-size:20px; cursor:pointer;}
+  .viewerNav{
+    position:fixed; top:50%; transform:translateY(-50%); width:44px; height:44px; border-radius:50%;
+    background:rgba(255,255,255,0.15); color:#fff; border:none; font-size:24px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; z-index:41;
+  }
+  .viewerNav:disabled{opacity:.3; cursor:default;}
+  .viewerPrev{left:10px;}
+  .viewerNext{right:10px;}
+  .viewerCounter{position:fixed; top:18px; left:50%; transform:translateX(-50%); color:#fff; font-size:12.5px; z-index:41; background:rgba(255,255,255,0.12); padding:4px 12px; border-radius:999px;}
+
+  /* 예산·체크 탭 */
+  .sectionTitle{font-size:15px; font-weight:700; margin:22px 0 10px;}
+  .sectionTitle .cnt{font-size:12px; font-weight:600; color:var(--text-dim); margin-left:6px;}
+  .bTable{background:var(--card); border:1px solid var(--card-border); border-radius:14px; box-shadow:var(--shadow); overflow:hidden;}
+  .bRow{display:flex; justify-content:space-between; gap:10px; padding:10px 14px; border-top:1px solid var(--card-border);}
+  .bRow:first-child{border-top:none;}
+  .bRow .l{min-width:0;}
+  .bRow .item{font-weight:700; font-size:13.5px;}
+  .bRow .det{font-size:11.5px; color:var(--text-dim); margin-top:2px;}
+  .bRow .amt{font-weight:700; font-size:13.5px; white-space:nowrap; color:var(--ok);}
+  .bRow .amt.zero{color:var(--text-dim); font-weight:600;}
+  .bRow.total{background:var(--accent-soft);}
+  .bRow.total .amt{color:var(--text);}
+  .chk{display:flex; gap:12px; align-items:flex-start; background:var(--card); border:1px solid var(--card-border); border-radius:14px; padding:12px 14px; box-shadow:var(--shadow); margin-bottom:10px; cursor:pointer;}
+  .chk .box{flex:0 0 24px; width:24px; height:24px; border-radius:7px; border:2px solid var(--card-border); display:flex; align-items:center; justify-content:center; font-size:15px; color:#fff; margin-top:1px;}
+  .chk.done .box{background:var(--ok); border-color:var(--ok);}
+  .chk.done .ttl{text-decoration:line-through; color:var(--text-dim);}
+  .chk .body{min-width:0; flex:1;}
+  .chk .top{display:flex; justify-content:space-between; gap:8px; align-items:baseline;}
+  .chk .cat{font-size:11px; font-weight:700; color:var(--accent);}
+  .chk .lvl{font-size:10.5px; font-weight:700; color:var(--text-dim); white-space:nowrap;}
+  .chk .lvl.top1{color:#ef4444;}
+  .chk .ttl{font-weight:700; font-size:13.5px; margin-top:2px;}
+  .chk .txt{font-size:12px; color:var(--text-dim); margin-top:4px; overflow-wrap:break-word;}
+  .chk .txt b{color:var(--text); font-weight:600;}
+</style>
+<script src="trip.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 id="pageTitle"></h1>
+      <p class="subtitle" id="pageSubtitle"></p>
+    </div>
+    <div class="refresh-box" id="refreshBox">
+      <button id="refreshBtn" onclick="loadAll()"><span class="spin">⟳</span> 갱신</button>
+      <span class="updated" id="updatedAt">불러오는 중...</span>
+    </div>
+  </header>
+
+  <div class="modeSwitch">
+    <button class="modeBtn" data-mode="itinerary" onclick="switchMode('itinerary')">🗓️ 일정</button>
+    <button class="modeBtn" data-mode="weather" onclick="switchMode('weather')">🌤️ 날씨</button>
+    <button class="modeBtn" data-mode="budget" onclick="switchMode('budget')">💰 예산·체크</button>
+    <button class="modeBtn" data-mode="pack" onclick="switchMode('pack')">🎒 준비물</button>
+  </div>
+
+  <div id="errBanner" class="banner err"></div>
+
+  <div class="tabs" id="tabs"></div>
+  <div id="tabResetRow" style="display:none; text-align:center; margin:-8px 0 12px;">
+    <button class="resetBtn" onclick="resetDateContent()">↺ 날짜 순서 원래대로 되돌리기</button>
+  </div>
+
+  <div id="weatherSection">
+    <div id="panels"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <div id="itinerarySection" style="display:none"><div id="itiPanels"></div></div>
+
+  <div id="budgetSection" style="display:none"></div>
+
+  <div id="packSection" style="display:none">
+    <div id="packGrid" class="packGrid"></div>
+    <div id="packEmpty" class="packEmpty" style="display:none"></div>
+  </div>
+
+  <footer id="pageFooter"></footer>
+</div>
+
+<button id="fabAdd" class="fab" style="display:none" onclick="openPackModal()">+</button>
+
+<div id="packModalOverlay" class="modalOverlay" style="display:none">
+  <div class="modalBox">
+    <h3>준비물 등록</h3>
+    <input type="file" id="packFile" accept="image/*" onchange="onPackFileChange(event)">
+    <img id="packPreview" class="previewImg">
+    <input type="text" id="packMemo" placeholder="한줄 메모 (예: 호텔 바우처, USJ 티켓 QR)" maxlength="60">
+    <div class="modalActions">
+      <button class="btnCancel" onclick="closePackModal()">취소</button>
+      <button class="btnSave" id="packSaveBtn" onclick="savePackItem()">등록</button>
+    </div>
+  </div>
+</div>
+
+<div id="packViewerOverlay" class="viewerOverlay" style="display:none" onclick="closePackViewer()"
+     ontouchstart="onViewerTouchStart(event)" ontouchend="onViewerTouchEnd(event)">
+  <button class="viewerClose" onclick="event.stopPropagation(); closePackViewer()">×</button>
+  <div id="packViewerCounter" class="viewerCounter"></div>
+  <button id="packViewerPrevBtn" class="viewerNav viewerPrev" onclick="event.stopPropagation(); packViewerPrev()">‹</button>
+  <button id="packViewerNextBtn" class="viewerNav viewerNext" onclick="event.stopPropagation(); packViewerNext()">›</button>
+  <div class="viewerBox" onclick="event.stopPropagation()">
+    <img id="packViewerImg" src="" alt="">
+    <div id="packViewerMemo" class="viewerMemo"></div>
+  </div>
+</div>
+
+<div id="swapMenuOverlay" class="modalOverlay" style="display:none" onclick="closeSwapMenu()">
+  <div class="modalBox" onclick="event.stopPropagation()">
+    <h3 id="swapMenuTitle">날짜 순서 바꾸기</h3>
+    <div id="swapMenuBody" style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;"></div>
+    <div class="modalActions"><button class="btnCancel" onclick="closeSwapMenu()">닫기</button></div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+// ═════════════════════════════════════════════════════════════
+//  공통 엔진 — 여행 내용은 trip.js 의 TRIP 에서 읽습니다
+// ═════════════════════════════════════════════════════════════
+const LOCATIONS = TRIP.locations;
+const ITINERARY = TRIP.itinerary;
+const KEY = (k)=> `tp:${TRIP.id}:${k}`;   // localStorage 키 (여행끼리 섞이지 않게)
+
+function mkHours(segments){
+  const map = {};
+  for(const [from,to,loc] of segments){ for(let h=from; h<to; h++) map[h]=loc; }
+  return map;
+}
+const SCHEDULE = {};
+Object.entries(TRIP.schedule).forEach(([d,segs])=> SCHEDULE[d] = mkHours(segs));
+const DATES = Object.keys(SCHEDULE).sort();
+
+function addDays(dateStr, n){
+  const d = new Date(dateStr+'T00:00:00'); d.setDate(d.getDate()+n);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+const START_DATE = DATES[0];
+const END_DATE = addDays(DATES[DATES.length-1], 1); // 마지막 날 24시(자정)용
+
+document.title = `${TRIP.name} 여행 · ${TRIP.dateText}`;
+
+const WMO = {
+  0:['☀️','맑음'],1:['🌤️','대체로 맑음'],2:['⛅','구름 조금'],3:['☁️','흐림'],
+  45:['🌫️','안개'],48:['🌫️','안개'],
+  51:['🌦️','약한 이슬비'],53:['🌦️','이슬비'],55:['🌧️','강한 이슬비'],56:['🌧️','언 이슬비'],57:['🌧️','언 이슬비'],
+  61:['🌦️','약한 비'],63:['🌧️','비'],65:['🌧️','강한 비'],66:['🌧️','언 비'],67:['🌧️','언 비'],
+  71:['🌨️','약한 눈'],73:['🌨️','눈'],75:['❄️','강한 눈'],77:['🌨️','싸락눈'],
+  80:['🌦️','소나기'],81:['🌧️','소나기'],82:['⛈️','강한 소나기'],85:['🌨️','소나기눈'],86:['❄️','강한 소나기눈'],
+  95:['⛈️','뇌우'],96:['⛈️','뇌우/우박'],99:['⛈️','강한 뇌우/우박'],
+};
+function wmo(code){ return WMO[code] || ['🌡️','-']; }
+
+function money(n, unit){ return (unit||TRIP.currency) + n.toLocaleString('ko-KR'); }
+function escapeHtml(s){ const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+function itiIcon(e){
+  if(e.icon) return e.icon;
+  const all = (e.title||'') + ' ' + (e.detail||'');
+  if(/비행기|공항|항공|이륙|착륙/.test(all)) return '✈️';
+  if(/택시/.test(all)) return '🚕';
+  if(/버스/.test(all)) return '🚌';
+  if(/JR|신칸센|지하철|열차|본선/.test(all)) return '🚆';
+  if(/도보/.test(all)) return '🚶';
+  if(/식사|점심|아침|저녁|조식/.test(e.title||'')) return '🍽️';
+  if(/쇼핑|구입|구매/.test(e.title||'')) return '🛍️';
+  if(/기상/.test(e.title||'')) return '⏰';
+  return '📍';
+}
+
+let CACHE = {}; // loc -> {temp, precip, code}
+let MODE = 'itinerary';
+
+// 여행 기간 중이면 오늘 날짜 탭을 먼저 보여줌
+function todayStr(){
+  const p = new Intl.DateTimeFormat('en-CA',{timeZone:TRIP.timezone, year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
+  return p;
+}
+let activeDate = DATES.includes(todayStr()) ? todayStr() : DATES[0];
+
+// ─── 날씨 ───────────────────────────────────────────────────
+function buildUrl(locKey){
+  const l = LOCATIONS[locKey];
+  return `https://api.open-meteo.com/v1/forecast?latitude=${l.lat}&longitude=${l.lon}`
+    + `&hourly=temperature_2m,precipitation,weathercode`
+    + `&start_date=${START_DATE}&end_date=${END_DATE}&timezone=${encodeURIComponent(TRIP.timezone)}`;
+}
+function keyFor(dateStr, hour){
+  if(hour < 24) return `${dateStr}T${String(hour).padStart(2,'0')}:00`;
+  return `${addDays(dateStr,1)}T00:00`;
+}
+async function fetchLoc(locKey){
+  const res = await fetch(buildUrl(locKey));
+  if(!res.ok) throw new Error(`${LOCATIONS[locKey].name} 예보 요청 실패 (${res.status})`);
+  const j = await res.json();
+  const temp={}, precip={}, code={};
+  j.hourly.time.forEach((t,i)=>{ temp[t]=j.hourly.temperature_2m[i]; precip[t]=j.hourly.precipitation[i]; code[t]=j.hourly.weathercode[i]; });
+  return {temp,precip,code};
+}
+async function loadAll(){
+  const btn = document.getElementById('refreshBtn');
+  const upd = document.getElementById('updatedAt');
+  const err = document.getElementById('errBanner');
+  btn.classList.add('loading'); btn.disabled = true;
+  err.classList.remove('show'); err.textContent='';
+  try{
+    const keys = Object.keys(LOCATIONS);
+    const results = await Promise.all(keys.map(k=>fetchLoc(k)));
+    keys.forEach((k,i)=> CACHE[k]=results[i]);
+    if(MODE==='weather') renderWeatherPanels();
+    const now = new Date();
+    upd.textContent = '마지막 갱신: ' + now.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    try{ localStorage.setItem(KEY('weather'), JSON.stringify({CACHE, ts: now.toISOString()})); }catch(e){}
+  }catch(e){
+    const cached = loadCache();
+    if(cached){
+      CACHE = cached.CACHE;
+      if(MODE==='weather') renderWeatherPanels();
+      upd.textContent = '오프라인 · 마지막 저장: ' + new Date(cached.ts).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+    } else {
+      upd.textContent = '갱신 실패';
+    }
+    if(MODE==='weather'){
+      err.textContent = '⚠️ 날씨 정보를 가져오지 못했습니다. 인터넷 연결을 확인한 뒤 갱신 버튼을 눌러주세요. (' + e.message + ')';
+      err.classList.add('show');
+    }
+  }finally{
+    btn.classList.remove('loading'); btn.disabled = false;
+  }
+}
+function loadCache(){
+  try{ const raw = localStorage.getItem(KEY('weather')); return raw ? JSON.parse(raw) : null; }
+  catch(e){ return null; }
+}
+
+function dateLabel(dateStr){
+  const d = new Date(dateStr+'T00:00:00');
+  return {md:`${d.getMonth()+1}/${d.getDate()}`, wd:d.toLocaleDateString('ko-KR',{weekday:'short'})};
+}
+
+// ─── 날짜 탭 (길게 눌러 앞뒤 날짜와 일정 바꾸기) ─────────────────
+function buildTabs(){
+  const tabs = document.getElementById('tabs');
+  tabs.innerHTML = '';
+  DATES.forEach((dateStr, idx)=>{
+    const {md,wd} = dateLabel(dateStr);
+    const cKey = contentKeyOf(dateStr);
+    const subLabel = cKey !== dateStr ? `${idx+1}일차 · ${dateLabel(cKey).md} 일정` : `${idx+1}일차`;
+    const el = document.createElement('div');
+    el.className = 'tab' + (dateStr===activeDate?' active':'');
+    el.innerHTML = `<div class="n">${md}</div><div class="d">${wd}요일</div><div class="dayIdx">${subLabel}</div>`;
+    attachTabInteractions(el, dateStr, idx);
+    tabs.appendChild(el);
+  });
+  document.getElementById('tabResetRow').style.display = isDateContentSwapped() ? '' : 'none';
+}
+let tabLongPressTimer = null, tabLongPressFired = false;
+function attachTabInteractions(el, dateStr, idx){
+  const start = ()=>{ tabLongPressFired = false; tabLongPressTimer = setTimeout(()=>{ tabLongPressFired = true; openSwapMenu(dateStr, idx); }, 500); };
+  const cancel = ()=>{ if(tabLongPressTimer){ clearTimeout(tabLongPressTimer); tabLongPressTimer = null; } };
+  el.addEventListener('pointerdown', start);
+  el.addEventListener('pointerup', cancel);
+  el.addEventListener('pointerleave', cancel);
+  el.addEventListener('pointercancel', cancel);
+  el.addEventListener('click', ()=>{
+    if(tabLongPressFired){ tabLongPressFired = false; return; }
+    activeDate = dateStr; refresh();
+  });
+}
+function openSwapMenu(dateStr, idx){
+  const {md,wd} = dateLabel(dateStr);
+  document.getElementById('swapMenuTitle').textContent = `${md}(${wd}) 일정 순서 바꾸기`;
+  const prevDate = DATES[idx-1], nextDate = DATES[idx+1];
+  let html = '';
+  if(prevDate){ const pl = dateLabel(prevDate); html += `<button class="swapOptionBtn" onclick="doSwap('${dateStr}','${prevDate}')">⬅ ${pl.md}(${pl.wd}) 일정과 바꾸기</button>`; }
+  if(nextDate){ const nl = dateLabel(nextDate); html += `<button class="swapOptionBtn" onclick="doSwap('${dateStr}','${nextDate}')">${nl.md}(${nl.wd}) 일정과 바꾸기 ➡</button>`; }
+  document.getElementById('swapMenuBody').innerHTML = html;
+  document.getElementById('swapMenuOverlay').style.display = 'flex';
+}
+function closeSwapMenu(){ document.getElementById('swapMenuOverlay').style.display = 'none'; }
+function doSwap(a, b){ swapDateContent(a, b); closeSwapMenu(); }
+
+function refresh(){
+  buildTabs();
+  if(MODE==='weather') renderWeatherPanels(); else if(MODE==='itinerary') renderItineraryPanels();
+}
+
+// ─── 화면 전환 ──────────────────────────────────────────────
+function switchMode(m){
+  MODE = m;
+  document.querySelectorAll('.modeBtn').forEach(b=> b.classList.toggle('active', b.dataset.mode===m));
+  document.getElementById('weatherSection').style.display = m==='weather' ? '' : 'none';
+  document.getElementById('itinerarySection').style.display = m==='itinerary' ? '' : 'none';
+  document.getElementById('budgetSection').style.display = m==='budget' ? '' : 'none';
+  document.getElementById('packSection').style.display = m==='pack' ? '' : 'none';
+  document.getElementById('fabAdd').style.display = m==='pack' ? 'flex' : 'none';
+  document.getElementById('refreshBox').style.display = m==='weather' ? '' : 'none';
+  const showTabs = m==='weather' || m==='itinerary';
+  document.getElementById('tabs').style.display = showTabs ? '' : 'none';
+  if(!showTabs) document.getElementById('tabResetRow').style.display = 'none';
+  const T = TRIP.name, D = TRIP.dateText;
+  const titles = {
+    weather: [`🌤️ ${T} 여행 날씨`, `${D} · 시간별 기온·강수량`, '데이터 출처: Open-Meteo.com (무료 기상 예보 API) · 예보는 갱신 시점 기준 최신값입니다.'],
+    itinerary: [`${TRIP.emoji} ${T} 여행 일정`, `${D} · 시간별 상세 일정 (날짜 탭을 길게 누르면 순서 변경)`, '가격은 2인 기준 예상 금액이며 실제와 다를 수 있습니다.'],
+    budget: [`💰 ${T} 예산·체크`, `${D} · 예산 요약, 쇼핑 목록, 필수 확인사항`, '체크 표시는 이 기기에만 저장됩니다.'],
+    pack: ['🎒 여행 준비물', '호텔 바우처·QR·티켓·구매 목록을 등록하고 다같이 확인하세요', '이미지와 메모는 이 여행에 참여하는 모두에게 공유됩니다. 민감한 정보는 올리지 않는 걸 권장해요.'],
+  };
+  const [t, s, f] = titles[m];
+  document.getElementById('pageTitle').textContent = t;
+  document.getElementById('pageSubtitle').textContent = s;
+  document.getElementById('pageFooter').textContent = f;
+  document.getElementById('errBanner').classList.remove('show');
+  try{ localStorage.setItem(KEY('mode'), m); }catch(e){}
+  if(m==='pack') renderPack();
+  else if(m==='budget') renderBudget();
+  else refresh();
+}
+
+// ─── 일정 ───────────────────────────────────────────────────
+function toMin(t){ const [h,m] = t.split(':').map(Number); return h*60+(m||0); }
+function nowMinIn(dateStr){
+  if(todayStr()!==dateStr) return null;
+  const p = new Intl.DateTimeFormat('en-GB',{timeZone:TRIP.timezone, hour:'2-digit', minute:'2-digit', hour12:false}).format(new Date());
+  return toMin(p);
+}
+function renderItineraryPanels(){
+  const panels = document.getElementById('itiPanels');
+  panels.innerHTML = '';
+  DATES.forEach(dateStr=>{
+    const items = ITINERARY[contentKeyOf(dateStr)] || [];
+    const total = items.reduce((sum,e)=> sum + (e.price||0), 0);
+    // 지금 진행 중인 항목 표시 (여행 당일에만)
+    const nowMin = nowMinIn(dateStr);
+    let nowIdx = -1;
+    if(nowMin!==null) items.forEach((e,i)=>{ if(e.t && toMin(e.t) <= nowMin) nowIdx = i; });
+
+    const panel = document.createElement('div');
+    panel.className = 'panel' + (dateStr===activeDate?' active':'');
+    let lastPeriod = null;
+    const rowsHtml = items.map((e,i)=>{
+      let periodHtml = '';
+      if(e.period !== lastPeriod){ periodHtml = `<div class="iti-period">${e.period}</div>`; lastPeriod = e.period; }
+      return `${periodHtml}
+        <div class="iti-item${i===nowIdx?' now':''}">
+          <div class="iti-time"><div class="t">${e.t||''}</div>${e.dur?`<div class="dur">${e.dur}</div>`:''}</div>
+          <div class="iti-line"><div class="iti-dot">${itiIcon(e)}</div></div>
+          <div class="iti-card">
+            <div class="iti-title-row">
+              <div class="iti-title">${escapeHtml(e.title)}</div>
+              ${e.price?`<div class="iti-price">${money(e.price)}</div>`:''}
+            </div>
+            ${e.detail?`<div class="iti-detail">${escapeHtml(e.detail)}</div>`:''}
+            ${e.note?`<div class="iti-note">💡 ${escapeHtml(e.note)}</div>`:''}
+          </div>
+        </div>`;
+    }).join('');
+    panel.innerHTML = `
+      <div class="summary">
+        <div class="stat"><div class="label">일정 항목</div><div class="value">${items.length}개</div></div>
+        <div class="stat"><div class="label">예상 비용 (2인)</div><div class="value rain">${money(total)}</div></div>
+      </div>
+      <div class="iti-list">${rowsHtml}</div>`;
+    panels.appendChild(panel);
+  });
+}
+
+// ─── 날씨 패널 (위치 구간 경계 ± 조정) ──────────────────────────
+const CANONICAL_HOURS = {};
+DATES.forEach(d=>{ CANONICAL_HOURS[d] = Object.keys(SCHEDULE[d]).map(Number).sort((a,b)=>a-b); });
+
+function baseGroups(dateStr){
+  const groups = [];
+  CANONICAL_HOURS[dateStr].forEach(h=>{
+    const locKey = SCHEDULE[dateStr][h];
+    const last = groups[groups.length-1];
+    if(last && last.locKey===locKey) last.count++; else groups.push({locKey, count:1});
+  });
+  return groups;
+}
+function loadJSON(k, fallback){ try{ return JSON.parse(localStorage.getItem(KEY(k))) ?? fallback; }catch(e){ return fallback; } }
+function saveJSON(k, v){ try{ localStorage.setItem(KEY(k), JSON.stringify(v)); }catch(e){} }
+
+let SCHEDULE_OVERRIDE = loadJSON('scheduleOverride', {});
+function getGroups(cKey){ return SCHEDULE_OVERRIDE[cKey] || baseGroups(cKey); }
+function hasOverride(cKey){ return !!SCHEDULE_OVERRIDE[cKey]; }
+function resetSchedule(dateStr){
+  delete SCHEDULE_OVERRIDE[contentKeyOf(dateStr)];
+  saveJSON('scheduleOverride', SCHEDULE_OVERRIDE);
+  updateWeatherPanel(dateStr);
+}
+
+function loadDateContent(){
+  const saved = loadJSON('dateContent', null);
+  if(saved && DATES.every(d=> DATES.includes(saved[d]))) return saved;
+  const id = {}; DATES.forEach(d=> id[d]=d); return id;
+}
+let DATE_CONTENT = loadDateContent();
+function contentKeyOf(dateStr){ return DATE_CONTENT[dateStr] || dateStr; }
+function isDateContentSwapped(){ return DATES.some(d=> DATE_CONTENT[d]!==d); }
+function resetDateContent(){ DATES.forEach(d=> DATE_CONTENT[d]=d); saveJSON('dateContent', DATE_CONTENT); refresh(); }
+function swapDateContent(a, b){
+  [DATE_CONTENT[a], DATE_CONTENT[b]] = [DATE_CONTENT[b], DATE_CONTENT[a]];
+  saveJSON('dateContent', DATE_CONTENT); refresh();
+}
+
+// 날짜를 바꾼 경우 시간대 수가 달라질 수 있으므로, 표시 날짜의 시간축에 맞춰 그룹을 늘이거나 줄임
+function fitGroups(groups, n){
+  const g = groups.map(x=>({...x}));
+  let sum = g.reduce((s,x)=>s+x.count,0);
+  if(sum < n) g[g.length-1].count += n-sum;
+  while(sum > n){
+    const last = g[g.length-1];
+    const cut = Math.min(sum-n, last.count);
+    last.count -= cut; sum -= cut;
+    if(last.count === 0) g.pop();
+  }
+  return g;
+}
+function groupsToHourMap(hours, groups){
+  const map = {}; let idx = 0;
+  groups.forEach(g=>{ for(let i=0; i<g.count; i++){ map[hours[idx]] = g.locKey; idx++; } });
+  return map;
+}
+
+function buildWeatherPanelHtml(dateStr){
+  const cKey = contentKeyOf(dateStr);
+  const hours = CANONICAL_HOURS[dateStr];
+  const groups = fitGroups(getGroups(cKey), hours.length);
+  const schedule = groupsToHourMap(hours, groups);
+
+  const rows = hours.map(h=>{
+    const locKey = schedule[h], loc = LOCATIONS[locKey], tk = keyFor(dateStr, h), data = CACHE[locKey];
+    return {h, loc, temp: data?data.temp[tk]:undefined, precip: data?data.precip[tk]:undefined, code: data?data.code[tk]:undefined};
+  });
+  const haveData = rows.some(r=>r.temp!==undefined && r.temp!==null);
+  let hi=-Infinity, lo=Infinity, rainSum=0;
+  rows.forEach(r=>{
+    if(typeof r.temp==='number'){ hi=Math.max(hi,r.temp); lo=Math.min(lo,r.temp); }
+    if(typeof r.precip==='number') rainSum += r.precip;
+  });
+  const {md,wd} = dateLabel(dateStr);
+
+  let cum = 0;
+  const boundaryRows = groups.slice(0,-1).map((g,i)=>{
+    cum += g.count;
+    const hourLabel = hours[cum] + '시';
+    const leftLoc = LOCATIONS[groups[i].locKey], rightLoc = LOCATIONS[groups[i+1].locKey];
+    const cumBefore = groups.slice(0,i).reduce((s,x)=>s+x.count,0);
+    const cumSpan = cumBefore + groups[i].count + groups[i+1].count;
+    return `
+      <div class="boundaryRow">
+        <span class="boundaryLabel"><b style="color:${leftLoc.color}">${leftLoc.short}</b> → <b style="color:${rightLoc.color}">${rightLoc.short}</b> 전환</span>
+        <div class="boundaryStepper">
+          <button onclick="shiftBoundary('${dateStr}',${i},-1)" ${cum <= cumBefore+1?'disabled':''}>−</button>
+          <span class="boundaryHour">${hourLabel}</span>
+          <button onclick="shiftBoundary('${dateStr}',${i},1)" ${cum >= cumSpan-1?'disabled':''}>＋</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="summary">
+      <div class="stat"><div class="label">${md} (${wd}) 최고</div><div class="value hi">${haveData && isFinite(hi)?Math.round(hi)+'°':'-'}</div></div>
+      <div class="stat"><div class="label">최저</div><div class="value lo">${haveData && isFinite(lo)?Math.round(lo)+'°':'-'}</div></div>
+      <div class="stat"><div class="label">누적 강수량</div><div class="value rain">${haveData?rainSum.toFixed(1)+'mm':'-'}</div></div>
+    </div>
+    <div class="stripWrap"><div class="strip">
+      ${groups.map(g=>`<div class="seg" style="flex:${g.count}; background:${LOCATIONS[g.locKey].color}">${LOCATIONS[g.locKey].name}</div>`).join('')}
+    </div></div>
+    <div class="boundaryList">${boundaryRows}</div>
+    ${hasOverride(cKey) ? `<button class="resetBtn" onclick="resetSchedule('${dateStr}')">↺ 이 날짜 원래대로 되돌리기</button>` : ''}
+    <div class="hours">
+      ${rows.map(r=>{
+        const [icon] = wmo(r.code);
+        const tempTxt = typeof r.temp==='number' ? Math.round(r.temp)+'°' : '-';
+        let precipHtml;
+        if(typeof r.precip!=='number') precipHtml = `<div class="precip none">-</div>`;
+        else if(r.precip <= 0) precipHtml = `<div class="precip none">0mm</div>`;
+        else {
+          const intensity = r.precip < 1 ? 'rgba(14,165,233,0.15)' : r.precip < 4 ? 'rgba(14,165,233,0.35)' : 'rgba(14,165,233,0.6)';
+          precipHtml = `<div class="precip" style="background:${intensity}; color:${r.precip < 4 ? '#0369a1' : '#fff'}">💧${r.precip.toFixed(1)}mm</div>`;
+        }
+        return `
+          <div class="hcard">
+            <div class="hour">${r.h}시</div>
+            <div class="badge" style="background:${r.loc.color}">${r.loc.short}</div>
+            <div class="icon">${r.code===undefined||r.code===null?'·':icon}</div>
+            <div class="temp">${tempTxt}</div>
+            ${precipHtml}
+          </div>`;
+      }).join('')}
+    </div>`;
+}
+function renderWeatherPanels(){
+  const panels = document.getElementById('panels');
+  panels.innerHTML = '';
+  DATES.forEach(dateStr=>{
+    const panel = document.createElement('div');
+    panel.className = 'panel' + (dateStr===activeDate?' active':'');
+    panel.dataset.date = dateStr;
+    panel.innerHTML = buildWeatherPanelHtml(dateStr);
+    panels.appendChild(panel);
+  });
+  document.getElementById('legend').innerHTML = Object.values(LOCATIONS)
+    .map(l=>`<span class="lg-item"><span class="dot" style="background:${l.color}"></span> ${l.name}</span>`).join('');
+}
+function updateWeatherPanel(dateStr){
+  const panel = document.querySelector('#panels .panel[data-date="' + dateStr + '"]');
+  if(panel) panel.innerHTML = buildWeatherPanelHtml(dateStr);
+}
+function shiftBoundary(dateStr, bi, delta){
+  const cKey = contentKeyOf(dateStr);
+  const groups = fitGroups(getGroups(cKey), CANONICAL_HOURS[dateStr].length);
+  const cumBefore = groups.slice(0, bi).reduce((s,g)=>s+g.count,0);
+  const cumSpan = cumBefore + groups[bi].count + groups[bi+1].count;
+  const hourPos = Math.max(cumBefore + 1, Math.min(cumSpan - 1, cumBefore + groups[bi].count + delta));
+  const newLeft = hourPos - cumBefore;
+  if(newLeft === groups[bi].count) return;
+  groups[bi].count = newLeft;
+  groups[bi+1].count = cumSpan - hourPos;
+  SCHEDULE_OVERRIDE[cKey] = groups;
+  saveJSON('scheduleOverride', SCHEDULE_OVERRIDE);
+  updateWeatherPanel(dateStr);
+}
+
+// ─── 예산·체크 ──────────────────────────────────────────────
+let CHECKS = loadJSON('checks', {});
+function toggleCheck(id){
+  CHECKS[id] = !CHECKS[id];
+  saveJSON('checks', CHECKS);
+  renderBudget();
+}
+function renderBudget(){
+  const sec = document.getElementById('budgetSection');
+  const B = TRIP.budget || {sections:[], summary:[]};
+  const shop = TRIP.shopping || [], chk = TRIP.checklist || [];
+  const done = (prefix, list)=> list.filter((_,i)=> CHECKS[prefix+i]).length;
+
+  let html = `<div class="summary">${(B.summary||[]).map(s=>`
+    <div class="stat"><div class="label">${s.label}</div><div class="value">${s.value}</div>${s.sub?`<div class="sub">${s.sub}</div>`:''}</div>`).join('')}</div>`;
+
+  if(chk.length){
+    html += `<div class="sectionTitle">📋 필수 확인사항<span class="cnt">${done('c',chk)} / ${chk.length}</span></div>`;
+    html += chk.map((c,i)=>`
+      <div class="chk${CHECKS['c'+i]?' done':''}" onclick="toggleCheck('c${i}')">
+        <div class="box">${CHECKS['c'+i]?'✓':''}</div>
+        <div class="body">
+          <div class="top"><span class="cat">${escapeHtml(c.cat)}</span><span class="lvl${/최고/.test(c.level)?' top1':''}">${escapeHtml(c.level||'')}</span></div>
+          <div class="ttl">${escapeHtml(c.item)}</div>
+          <div class="txt">${escapeHtml(c.detail||'')}</div>
+        </div>
+      </div>`).join('');
+  }
+  if(shop.length){
+    html += `<div class="sectionTitle">🛍️ 쇼핑 목록<span class="cnt">${done('s',shop)} / ${shop.length}</span></div>`;
+    html += shop.map((s,i)=>`
+      <div class="chk${CHECKS['s'+i]?' done':''}" onclick="toggleCheck('s${i}')">
+        <div class="box">${CHECKS['s'+i]?'✓':''}</div>
+        <div class="body">
+          <div class="top"><span class="cat">${escapeHtml(s.cat)}</span></div>
+          <div class="ttl">${escapeHtml(s.items)}</div>
+          <div class="txt"><b>구매처</b> ${escapeHtml(s.where)}</div>
+          <div class="txt">💡 ${escapeHtml(s.tip)}</div>
+        </div>
+      </div>`).join('');
+  }
+  (B.sections||[]).forEach(s=>{
+    html += `<div class="sectionTitle">${escapeHtml(s.title)}</div><div class="bTable">`;
+    html += s.rows.map(([item,det,amt,note])=>`
+      <div class="bRow">
+        <div class="l"><div class="item">${escapeHtml(item)}</div><div class="det">${escapeHtml(det)}${note?` · ${escapeHtml(note)}`:''}</div></div>
+        <div class="amt${amt?'':' zero'}">${amt?money(amt,s.unit):'직접 기입'}</div>
+      </div>`).join('');
+    html += `<div class="bRow total"><div class="l"><div class="item">합계 (2인)</div>${s.totalNote?`<div class="det">${escapeHtml(s.totalNote)}</div>`:''}</div><div class="amt">${money(s.total,s.unit)}</div></div>`;
+    html += `</div>`;
+  });
+  sec.innerHTML = html;
+}
+
+// ─── 준비물 (Firebase Firestore 공유) ──────────────────────────
+const firebaseConfig = TRIP.firebase ? TRIP.firebase.config : null;
+const PACK_PATH = TRIP.firebase ? TRIP.firebase.path : null;
+let packDb = null, packReady = false, packItems = [], pendingFile = null, packError = '';
+
+function initPack(){
+  try{
+    if(!window.firebase || !firebaseConfig) return;
+    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    firebase.auth().onAuthStateChanged((user)=>{
+      if(user && !packReady){ packReady = true; packDb = firebase.firestore(); subscribePack(); }
+    });
+    firebase.auth().signInAnonymously().catch((err)=> console.warn('anon auth failed', err));
+  }catch(e){ console.warn('firebase init failed', e); }
+}
+function subscribePack(){
+  packDb.collection(PACK_PATH + '/items').orderBy('createdAt','desc').onSnapshot((snap)=>{
+    packError = '';
+    packItems = snap.docs.map(d=> ({id:d.id, ...d.data()}));
+    if(MODE==='pack') renderPack();
+  }, (err)=>{ packError = err.message; console.warn('pack listen failed', err); if(MODE==='pack') renderPack(); });
+}
+function renderPack(){
+  const grid = document.getElementById('packGrid');
+  const empty = document.getElementById('packEmpty');
+  const showMsg = (msg)=>{ grid.innerHTML = ''; empty.style.display = ''; empty.textContent = msg; };
+  if(!packReady) return showMsg('준비물 공유 서버에 연결하는 중이거나 설정이 필요합니다.');
+  if(packError) return showMsg('준비물 목록을 불러오지 못했습니다: ' + packError);
+  if(packItems.length===0) return showMsg('아직 등록된 준비물이 없어요. 오른쪽 아래 + 버튼으로 추가해보세요.');
+  empty.style.display = 'none';
+  grid.innerHTML = packItems.map(it => `
+    <div class="packCard">
+      <button class="delBtn" onclick="deletePackItem('${it.id}')">×</button>
+      <img src="${it.imageData}" alt="" onclick="viewPackItem('${it.id}')">
+      <div class="memo">${escapeHtml(it.memo || '')}</div>
+    </div>`).join('');
+}
+
+let packViewerIndex = -1, packViewerTouchX = null;
+function viewPackItem(id){ const idx = packItems.findIndex(p=> p.id===id); if(idx >= 0) showPackViewer(idx); }
+function showPackViewer(idx){
+  if(packItems.length===0) return;
+  packViewerIndex = (idx + packItems.length) % packItems.length;
+  const it = packItems[packViewerIndex];
+  document.getElementById('packViewerImg').src = it.imageData;
+  document.getElementById('packViewerMemo').textContent = it.memo || '';
+  document.getElementById('packViewerCounter').textContent = `${packViewerIndex+1} / ${packItems.length}`;
+  const multi = packItems.length > 1;
+  document.getElementById('packViewerPrevBtn').style.display = multi ? 'flex' : 'none';
+  document.getElementById('packViewerNextBtn').style.display = multi ? 'flex' : 'none';
+  document.getElementById('packViewerOverlay').style.display = 'flex';
+}
+function packViewerNext(){ showPackViewer(packViewerIndex + 1); }
+function packViewerPrev(){ showPackViewer(packViewerIndex - 1); }
+function closePackViewer(){ document.getElementById('packViewerOverlay').style.display = 'none'; packViewerIndex = -1; }
+function onViewerTouchStart(ev){ packViewerTouchX = ev.changedTouches[0].clientX; }
+function onViewerTouchEnd(ev){
+  if(packViewerTouchX===null) return;
+  const dx = ev.changedTouches[0].clientX - packViewerTouchX;
+  packViewerTouchX = null;
+  if(Math.abs(dx) > 40){ if(dx < 0) packViewerNext(); else packViewerPrev(); }
+}
+document.addEventListener('keydown', (ev)=>{
+  if(document.getElementById('packViewerOverlay').style.display !== 'flex') return;
+  if(ev.key==='ArrowRight') packViewerNext(); else if(ev.key==='ArrowLeft') packViewerPrev(); else if(ev.key==='Escape') closePackViewer();
+});
+function openPackModal(){ document.getElementById('packModalOverlay').style.display = 'flex'; }
+function closePackModal(){
+  document.getElementById('packModalOverlay').style.display = 'none';
+  document.getElementById('packFile').value = '';
+  document.getElementById('packMemo').value = '';
+  document.getElementById('packPreview').style.display = 'none';
+  pendingFile = null;
+}
+function onPackFileChange(ev){
+  const file = ev.target.files[0];
+  if(!file) return;
+  pendingFile = file;
+  const reader = new FileReader();
+  reader.onload = (e)=>{ const img = document.getElementById('packPreview'); img.src = e.target.result; img.style.display = 'block'; };
+  reader.readAsDataURL(file);
+}
+function loadImageEl(file){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = (e)=>{ const img = new Image(); img.onload = ()=> resolve(img); img.onerror = reject; img.src = e.target.result; };
+    reader.readAsDataURL(file);
+  });
+}
+function drawToDataUrl(img, maxSize, quality){
+  let {width, height} = img;
+  if(width > height && width > maxSize){ height = height * maxSize / width; width = maxSize; }
+  else if(height > maxSize){ width = width * maxSize / height; height = maxSize; }
+  const canvas = document.createElement('canvas');
+  canvas.width = width; canvas.height = height;
+  canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+  return canvas.toDataURL('image/jpeg', quality);
+}
+// Firestore 문서 한도(1MB) 안에 들어가도록 점점 압축
+async function compressToDataUrl(file){
+  const img = await loadImageEl(file);
+  let maxSize = 1000, quality = 0.7, tries = 0;
+  let dataUrl = drawToDataUrl(img, maxSize, quality);
+  while(dataUrl.length > 900000 && tries < 6){
+    if(quality > 0.35) quality -= 0.15; else maxSize = Math.max(500, maxSize - 150);
+    dataUrl = drawToDataUrl(img, maxSize, quality); tries++;
+  }
+  return dataUrl;
+}
+async function savePackItem(){
+  const memo = document.getElementById('packMemo').value.trim();
+  if(!pendingFile){ alert('사진을 선택해주세요.'); return; }
+  if(!packReady){ alert('준비물 기능이 아직 연결되지 않았습니다.'); return; }
+  const btn = document.getElementById('packSaveBtn');
+  btn.disabled = true; btn.textContent = '등록 중...';
+  try{
+    const dataUrl = await compressToDataUrl(pendingFile);
+    if(dataUrl.length > 950000){ alert('이미지 용량이 너무 커서 저장할 수 없어요.'); return; }
+    await packDb.collection(PACK_PATH + '/items').add({ imageData: dataUrl, memo, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+    closePackModal();
+  }catch(e){ alert('등록 실패: ' + e.message); }
+  finally{ btn.disabled = false; btn.textContent = '등록'; }
+}
+async function deletePackItem(id){
+  if(!confirm('삭제할까요?')) return;
+  try{ await packDb.collection(PACK_PATH + '/items').doc(id).delete(); }
+  catch(e){ alert('삭제 실패: ' + e.message); }
+}
+
+// ─── 시작 ───────────────────────────────────────────────────
+initPack();
+if('serviceWorker' in navigator && location.protocol.startsWith('http') && !/^(127\.|localhost)/.test(location.hostname)){
+  navigator.serviceWorker.addEventListener('controllerchange', ()=> location.reload());
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').then((reg)=>{
+      document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') reg.update(); });
+    }).catch(()=>{});
+  });
+}
+const savedMode = new URLSearchParams(location.search).get('mode')
+  || (()=>{ try{ return localStorage.getItem(KEY('mode')); }catch(e){ return null; } })();
+switchMode(['itinerary','weather','budget','pack'].includes(savedMode) ? savedMode : 'itinerary');
+loadAll();
+</script>
+</body>
+</html>
