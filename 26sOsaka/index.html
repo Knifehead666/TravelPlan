@@ -218,6 +218,44 @@
   .chk .ttl{font-weight:700; font-size:13.5px; margin-top:2px;}
   .chk .txt{font-size:12px; color:var(--text-dim); margin-top:4px; overflow-wrap:break-word;}
   .chk .txt b{color:var(--text); font-weight:600;}
+  .bRow .r{display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex:0 0 auto;}
+  .miniBtns{display:flex; gap:4px; flex:0 0 auto; align-self:flex-start;}
+  .mini{
+    min-width:30px; height:30px; border-radius:8px; border:1px solid var(--card-border); background:var(--bg);
+    color:var(--text); font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0 6px;
+  }
+  .mini:active{background:var(--accent-soft);}
+  .mini.wide{font-weight:700; font-size:12px; color:var(--accent); white-space:nowrap;}
+  .addBtn{
+    display:block; width:100%; margin:2px 0 6px; padding:10px; border-radius:12px; border:1.5px dashed var(--card-border);
+    background:transparent; color:var(--accent); font-weight:700; font-size:13px; cursor:pointer;
+  }
+  .bTable + .addBtn{margin-top:10px;}
+  .budgetTools{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;}
+  .syncState{font-size:11.5px; color:var(--text-dim); font-weight:600;}
+  .syncState.err{color:#dc2626;}
+  .toolBtn{border:1px solid var(--card-border); background:var(--card); color:var(--text); font-size:12.5px; font-weight:700; padding:8px 12px; border-radius:999px; cursor:pointer; box-shadow:var(--shadow);}
+  .linkBtn{background:none; border:none; color:var(--accent); font-weight:700; text-decoration:underline; cursor:pointer; padding:0; font-size:13px;}
+  .fLabel{display:block; font-size:12px; font-weight:700; color:var(--text-dim); margin-bottom:10px;}
+  .fLabel input, .fLabel textarea{
+    display:block; width:100%; margin-top:4px; padding:9px 10px; border-radius:10px; border:1px solid var(--card-border);
+    font-size:14px; font-family:inherit; background:var(--bg); color:var(--text); font-weight:400; resize:vertical;
+  }
+  #editOverlay .modalBox, #trashOverlay .modalBox{max-height:90vh; overflow-y:auto;}
+  .trashBody{margin-bottom:14px;}
+  .trashRow{display:flex; align-items:center; gap:6px; padding:10px 0; border-top:1px solid var(--card-border);}
+  .trashRow:first-child{border-top:none;}
+  .trashRow .l{flex:1; min-width:0;}
+  .trashRow .item{font-weight:700; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .trashRow .det{font-size:11px; color:var(--text-dim); margin-top:2px;}
+  .toast{
+    position:fixed; left:50%; bottom:24px; transform:translate(-50%, 140%); z-index:50; transition:transform .25s ease;
+    background:#1e293b; color:#fff; border-radius:12px; padding:10px 10px 10px 16px; font-size:13px;
+    display:flex; align-items:center; gap:12px; box-shadow:var(--shadow-lg); max-width:calc(100vw - 24px);
+  }
+  .toast.show{transform:translate(-50%, 0);}
+  .toast span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .toast button{background:none; border:none; color:#93c5fd; font-weight:700; font-size:13px; cursor:pointer; white-space:nowrap; padding:4px 6px;}
 </style>
 <script src="trip.js"></script>
 </head>
@@ -299,6 +337,33 @@
     <div class="modalActions"><button class="btnCancel" onclick="closeSwapMenu()">닫기</button></div>
   </div>
 </div>
+
+<div id="editOverlay" class="modalOverlay" style="display:none" onclick="closeEdit()">
+  <div class="modalBox" onclick="event.stopPropagation()">
+    <h3 id="editTitle">항목 수정</h3>
+    <div id="editBody"></div>
+    <div class="modalActions">
+      <button class="btnCancel" onclick="closeEdit()">취소</button>
+      <button class="btnSave" onclick="saveEdit()">저장</button>
+    </div>
+  </div>
+</div>
+<datalist id="levelList">
+  <option value="최고 (필수)"></option><option value="높음 (권장)"></option><option value="보통"></option>
+</datalist>
+
+<div id="trashOverlay" class="modalOverlay" style="display:none" onclick="closeTrash()">
+  <div class="modalBox" onclick="event.stopPropagation()">
+    <h3>🗑️ 휴지통</h3>
+    <div id="trashBody" class="trashBody"></div>
+    <div class="modalActions">
+      <button class="btnCancel" onclick="emptyTrash()">비우기</button>
+      <button class="btnSave" onclick="closeTrash()">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"><span id="toastMsg"></span><button id="toastUndo" onclick="undoToast()">되돌리기</button></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -491,7 +556,7 @@ function switchMode(m){
   const titles = {
     weather: [`🌤️ ${T} 여행 날씨`, `${D} · 시간별 기온·강수량`, '데이터 출처: Open-Meteo.com (무료 기상 예보 API) · 예보는 갱신 시점 기준 최신값입니다.'],
     itinerary: [`${TRIP.emoji} ${T} 여행 일정`, `${D} · 시간별 상세 일정 (날짜 탭을 길게 누르면 순서 변경)`, '가격은 2인 기준 예상 금액이며 실제와 다를 수 있습니다.'],
-    budget: [`💰 ${T} 예산·체크`, `${D} · 예산 요약, 쇼핑 목록, 필수 확인사항`, '체크 표시는 이 기기에만 저장됩니다.'],
+    budget: [`💰 ${T} 예산·체크`, `${D} · 예산 요약, 쇼핑 목록, 필수 확인사항`, '✏️ 수정 · 🗑️ 삭제(휴지통에서 복원 가능). 체크·수정 내용은 함께 여행하는 모두에게 공유됩니다.'],
     pack: ['🎒 여행 준비물', '호텔 바우처·QR·티켓·구매 목록을 등록하고 다같이 확인하세요', '이미지와 메모는 이 여행에 참여하는 모두에게 공유됩니다. 민감한 정보는 올리지 않는 걸 권장해요.'],
   };
   const [t, s, f] = titles[m];
@@ -712,59 +777,246 @@ function shiftBoundary(dateStr, bi, delta){
   updateWeatherPanel(dateStr);
 }
 
-// ─── 예산·체크 ──────────────────────────────────────────────
+// ─── 예산·체크 (앱에서 추가·수정·삭제, 휴지통) ─────────────────────
+// 원본은 trip.js, 고친 내용은 이 기기 localStorage(budgetData)에 저장
+function baseBudgetData(){
+  const B = TRIP.budget || {sections:[]};
+  return {
+    checklist: (TRIP.checklist||[]).map((c,i)=>({id:'c'+i, cat:c.cat||'', item:c.item||'', detail:c.detail||'', level:c.level||''})),
+    shopping: (TRIP.shopping||[]).map((s,i)=>({id:'s'+i, cat:s.cat||'', items:s.items||'', where:s.where||'', tip:s.tip||''})),
+    sections: (B.sections||[]).map((s,si)=>({title:s.title, unit:s.unit, totalNote:s.totalNote||'',
+      rows: s.rows.map((r,ri)=>({id:`b${si}-${ri}`, item:r[0]||'', det:r[1]||'', amt:r[2]||0, note:r[3]||''}))})),
+  };
+}
+function strHash(s){ let h=0; for(let i=0;i<s.length;i++){ h=(h*31 + s.charCodeAt(i))|0; } return String(h); }
+const BASE_SIG = strHash(JSON.stringify(baseBudgetData()));
+let BD = loadJSON('budgetData', null) || baseBudgetData();   // 현재 편집본
+let TRASH = loadJSON('trash', []);                           // [{kind, sec, pos, data, at}]
 let CHECKS = loadJSON('checks', {});
+function isEdited(){ return localStorage.getItem(KEY('budgetData')) !== null; }
+function saveBD(){ if(!BD.sig) BD.sig = BASE_SIG; saveJSON('budgetData', BD); pushData(); }
+function saveTrash(){ saveJSON('trash', TRASH); pushTrash(); }
+
+// ── 두 폰 공유: Firestore 문서 trips/<id>/shared/budget ──
+// data: 편집본 JSON 문자열(null이면 원본 사용), trash: JSON 문자열, checks: {id: true/false}
+let budgetRef = null, budgetSync = 'off', budgetErr = '';   // off | on | error
+function remoteSet(obj){
+  if(!budgetRef) return;
+  budgetRef.set({...obj, updatedAt: firebase.firestore.FieldValue.serverTimestamp()}, {merge:true})
+    .catch(e=>{ budgetErr = e.message; budgetSync = 'error'; if(MODE==='budget') renderBudget(); });
+}
+function pushData(){ remoteSet({data: isEdited() ? JSON.stringify(BD) : null}); }
+function pushTrash(){ remoteSet({trash: JSON.stringify(TRASH)}); }
+function subscribeBudget(){
+  budgetRef = packDb.doc(PACK_PATH + '/shared/budget');
+  budgetRef.onSnapshot((snap)=>{
+    budgetSync = 'on'; budgetErr = '';
+    if(!snap.exists){
+      // 아직 공유본이 없으면 이 기기의 내용을 처음 공유본으로 올림
+      remoteSet({data: isEdited() ? JSON.stringify(BD) : null, trash: JSON.stringify(TRASH), checks: CHECKS});
+      return;
+    }
+    const d = snap.data();
+    if(d.data){ try{ BD = JSON.parse(d.data); localStorage.setItem(KEY('budgetData'), d.data); }catch(e){} }
+    else { localStorage.removeItem(KEY('budgetData')); BD = baseBudgetData(); }
+    try{ TRASH = d.trash ? JSON.parse(d.trash) : []; }catch(e){ TRASH = []; }
+    saveJSON('trash', TRASH);
+    CHECKS = d.checks || {}; saveJSON('checks', CHECKS);
+    if(MODE==='budget') renderBudget();
+    if(document.getElementById('trashOverlay').style.display==='flex') renderTrash();
+  }, (err)=>{ budgetSync = 'error'; budgetErr = err.message; if(MODE==='budget') renderBudget(); });
+}
+
+const KIND_NAME = {checklist:'확인사항', shopping:'쇼핑', row:'예산'};
+const FIELDS = {
+  checklist: [['cat','구분 (예: 맛집 예약)'],['item','항목'],['detail','내용','area'],['level','중요도','level']],
+  shopping:  [['cat','카테고리 (예: 위스키)'],['items','품목'],['where','구매처','area'],['tip','팁','area']],
+  row:       [['item','항목'],['det','세부 내역','area'],['amt','금액','number'],['note','비고']],
+};
+function listOf(kind, sec){ return kind==='row' ? BD.sections[sec].rows : BD[kind]; }
+function itemLabel(kind, d){ return kind==='shopping' ? `${d.cat} · ${d.items}` : d.item || d.cat || '(이름 없음)'; }
+
 function toggleCheck(id){
-  CHECKS[id] = !CHECKS[id];
-  saveJSON('checks', CHECKS);
+  CHECKS[id] = !CHECKS[id]; saveJSON('checks', CHECKS);
+  remoteSet({checks: {[id]: CHECKS[id]}});   // merge라서 이 항목만 바뀜 → 동시에 체크해도 안 덮어씀
   renderBudget();
 }
+
+function sectionTotal(s){ return s.rows.reduce((t,r)=> t + (Number(r.amt)||0), 0); }
+
 function renderBudget(){
   const sec = document.getElementById('budgetSection');
-  const B = TRIP.budget || {sections:[], summary:[]};
-  const shop = TRIP.shopping || [], chk = TRIP.checklist || [];
-  const done = (prefix, list)=> list.filter((_,i)=> CHECKS[prefix+i]).length;
+  const B = TRIP.budget || {};
+  const people = B.people || 1;
+  const chk = BD.checklist, shop = BD.shopping;
+  const done = (list)=> list.filter(x=> CHECKS[x.id]).length;
+  const btns = (kind, s, id)=> `<div class="miniBtns" onclick="event.stopPropagation()">
+      <button class="mini" title="수정" onclick="openEdit('${kind}',${s},'${id}')">✏️</button>
+      <button class="mini" title="삭제" onclick="deleteItem('${kind}',${s},'${id}')">🗑️</button></div>`;
 
-  let html = `<div class="summary">${(B.summary||[]).map(s=>`
-    <div class="stat"><div class="label">${s.label}</div><div class="value">${s.value}</div>${s.sub?`<div class="sub">${s.sub}</div>`:''}</div>`).join('')}</div>`;
+  const syncTxt = budgetSync==='on' ? '☁️ 함께 보는 중' : budgetSync==='error' ? '⚠️ 공유 안 됨 · 이 기기에만 저장' : '⏳ 공유 연결 중…';
+  let html = `<div class="budgetTools">
+      <span class="syncState${budgetSync==='error'?' err':''}" title="${escapeHtml(budgetErr)}">${syncTxt}</span>
+      <button class="toolBtn" onclick="openTrash()">🗑️ 휴지통${TRASH.length?` (${TRASH.length})`:''}</button>
+    </div>`;
+  if(isEdited() && BD.sig && BD.sig !== BASE_SIG){
+    html += `<div class="banner show">원본 계획(trip.js)이 새로 바뀌었어요. 이 기기에서 고친 내용 대신 새 원본을 보려면
+      <button class="linkBtn" onclick="resetBudget()">원본 새로 불러오기</button></div>`;
+  }
 
-  if(chk.length){
-    html += `<div class="sectionTitle">📋 필수 확인사항<span class="cnt">${done('c',chk)} / ${chk.length}</span></div>`;
-    html += chk.map((c,i)=>`
-      <div class="chk${CHECKS['c'+i]?' done':''}" onclick="toggleCheck('c${i}')">
-        <div class="box">${CHECKS['c'+i]?'✓':''}</div>
-        <div class="body">
-          <div class="top"><span class="cat">${escapeHtml(c.cat)}</span><span class="lvl${/최고/.test(c.level)?' top1':''}">${escapeHtml(c.level||'')}</span></div>
-          <div class="ttl">${escapeHtml(c.item)}</div>
-          <div class="txt">${escapeHtml(c.detail||'')}</div>
-        </div>
-      </div>`).join('');
-  }
-  if(shop.length){
-    html += `<div class="sectionTitle">🛍️ 쇼핑 목록<span class="cnt">${done('s',shop)} / ${shop.length}</span></div>`;
-    html += shop.map((s,i)=>`
-      <div class="chk${CHECKS['s'+i]?' done':''}" onclick="toggleCheck('s${i}')">
-        <div class="box">${CHECKS['s'+i]?'✓':''}</div>
-        <div class="body">
-          <div class="top"><span class="cat">${escapeHtml(s.cat)}</span></div>
-          <div class="ttl">${escapeHtml(s.items)}</div>
-          <div class="txt"><b>구매처</b> ${escapeHtml(s.where)}</div>
-          <div class="txt">💡 ${escapeHtml(s.tip)}</div>
-        </div>
-      </div>`).join('');
-  }
-  (B.sections||[]).forEach(s=>{
+  const summary = (B.summary||[]).map(s=>{
+    const secs = (s.sum||[]).map(i=> BD.sections[i]).filter(Boolean);
+    const total = secs.reduce((t,x)=> t + sectionTotal(x), 0);
+    const unit = secs[0] ? secs[0].unit : TRIP.currency;
+    const sub = people > 1 ? `1인 ${money(Math.round(total/people), unit)}` : '';
+    return `<div class="stat"><div class="label">${escapeHtml(s.label)}</div><div class="value">${money(total, unit)}</div>${sub?`<div class="sub">${sub}</div>`:''}</div>`;
+  }).join('');
+  if(summary) html += `<div class="summary">${summary}</div>`;
+
+  html += `<div class="sectionTitle">📋 필수 확인사항<span class="cnt">${done(chk)} / ${chk.length}</span></div>`;
+  html += chk.map(c=>`
+    <div class="chk${CHECKS[c.id]?' done':''}" onclick="toggleCheck('${c.id}')">
+      <div class="box">${CHECKS[c.id]?'✓':''}</div>
+      <div class="body">
+        <div class="top"><span class="cat">${escapeHtml(c.cat)}</span><span class="lvl${/최고/.test(c.level)?' top1':''}">${escapeHtml(c.level)}</span></div>
+        <div class="ttl">${escapeHtml(c.item)}</div>
+        ${c.detail?`<div class="txt">${escapeHtml(c.detail)}</div>`:''}
+      </div>
+      ${btns('checklist',-1,c.id)}
+    </div>`).join('');
+  html += `<button class="addBtn" onclick="openEdit('checklist',-1,null)">＋ 확인사항 추가</button>`;
+
+  html += `<div class="sectionTitle">🛍️ 쇼핑 목록<span class="cnt">${done(shop)} / ${shop.length}</span></div>`;
+  html += shop.map(s=>`
+    <div class="chk${CHECKS[s.id]?' done':''}" onclick="toggleCheck('${s.id}')">
+      <div class="box">${CHECKS[s.id]?'✓':''}</div>
+      <div class="body">
+        <div class="top"><span class="cat">${escapeHtml(s.cat)}</span></div>
+        <div class="ttl">${escapeHtml(s.items)}</div>
+        ${s.where?`<div class="txt"><b>구매처</b> ${escapeHtml(s.where)}</div>`:''}
+        ${s.tip?`<div class="txt">💡 ${escapeHtml(s.tip)}</div>`:''}
+      </div>
+      ${btns('shopping',-1,s.id)}
+    </div>`).join('');
+  html += `<button class="addBtn" onclick="openEdit('shopping',-1,null)">＋ 쇼핑 항목 추가</button>`;
+
+  BD.sections.forEach((s,si)=>{
     html += `<div class="sectionTitle">${escapeHtml(s.title)}</div><div class="bTable">`;
-    html += s.rows.map(([item,det,amt,note])=>`
+    html += s.rows.map(r=>`
       <div class="bRow">
-        <div class="l"><div class="item">${escapeHtml(item)}</div><div class="det">${escapeHtml(det)}${note?` · ${escapeHtml(note)}`:''}</div></div>
-        <div class="amt${amt?'':' zero'}">${amt?money(amt,s.unit):'직접 기입'}</div>
+        <div class="l"><div class="item">${escapeHtml(r.item)}</div><div class="det">${escapeHtml(r.det)}${r.note?` · ${escapeHtml(r.note)}`:''}</div></div>
+        <div class="r">
+          <div class="amt${Number(r.amt)?'':' zero'}">${Number(r.amt)?money(Number(r.amt),s.unit):'미정'}</div>
+          ${btns('row',si,r.id)}
+        </div>
       </div>`).join('');
-    html += `<div class="bRow total"><div class="l"><div class="item">합계 (2인)</div>${s.totalNote?`<div class="det">${escapeHtml(s.totalNote)}</div>`:''}</div><div class="amt">${money(s.total,s.unit)}</div></div>`;
-    html += `</div>`;
+    html += `<div class="bRow total"><div class="l"><div class="item">합계${people>1?` (${people}인)`:''}</div>${s.totalNote?`<div class="det">${escapeHtml(s.totalNote)}</div>`:''}</div><div class="amt">${money(sectionTotal(s),s.unit)}</div></div>`;
+    html += `</div><button class="addBtn" onclick="openEdit('row',${si},null)">＋ 항목 추가</button>`;
   });
+
+  if(isEdited()) html += `<button class="resetBtn" style="margin-top:22px" onclick="resetBudget()">↺ 예산·체크를 원본 계획으로 되돌리기</button>`;
   sec.innerHTML = html;
 }
+
+// 추가·수정 창
+let EDIT = null; // {kind, sec, id}
+function openEdit(kind, sec, id){
+  EDIT = {kind, sec, id};
+  const d = id ? listOf(kind, sec).find(x=> x.id===id) : {};
+  const where = kind==='row' ? ` · ${BD.sections[sec].title}` : '';
+  document.getElementById('editTitle').textContent = `${KIND_NAME[kind]} ${id?'수정':'추가'}${where}`;
+  document.getElementById('editBody').innerHTML = FIELDS[kind].map(([k,label,type])=>{
+    if(type==='area') return `<label class="fLabel">${label}<textarea id="f_${k}" rows="3"></textarea></label>`;
+    if(type==='number') return `<label class="fLabel">${label} (${BD.sections[sec].unit})<input id="f_${k}" type="text" inputmode="numeric" placeholder="예: 5000"></label>`;
+    if(type==='level') return `<label class="fLabel">${label}<input id="f_${k}" list="levelList"></label>`;
+    return `<label class="fLabel">${label}<input id="f_${k}" type="text"></label>`;
+  }).join('');
+  FIELDS[kind].forEach(([k])=>{ document.getElementById('f_'+k).value = d[k] ?? ''; });
+  document.getElementById('editOverlay').style.display = 'flex';
+  setTimeout(()=> document.getElementById('f_'+FIELDS[kind][0][0]).focus(), 50);
+}
+function closeEdit(){ document.getElementById('editOverlay').style.display = 'none'; EDIT = null; }
+function saveEdit(){
+  const {kind, sec, id} = EDIT;
+  const vals = {};
+  FIELDS[kind].forEach(([k,,type])=>{
+    const v = document.getElementById('f_'+k).value.trim();
+    vals[k] = type==='number' ? (Number(v.replace(/,/g,''))||0) : v;
+  });
+  const main = kind==='shopping' ? (vals.cat || vals.items) : vals.item;
+  if(!main){ alert(kind==='shopping' ? '카테고리나 품목을 입력해주세요.' : '항목을 입력해주세요.'); return; }
+  const list = listOf(kind, sec);
+  const target = id ? list.find(x=> x.id===id) : null;   // 수정 중 다른 폰이 지웠으면 새 항목으로 저장
+  if(target){ Object.assign(target, vals); }
+  else  { list.push({id:'n'+Date.now().toString(36), ...vals}); }
+  saveBD(); closeEdit(); renderBudget();
+}
+
+// 삭제 → 휴지통 (되돌리기 가능)
+function deleteItem(kind, sec, id){
+  const list = listOf(kind, sec);
+  const pos = list.findIndex(x=> x.id===id);
+  if(pos < 0) return;
+  const [data] = list.splice(pos, 1);
+  TRASH.unshift({kind, sec, pos, data, at: Date.now()});
+  saveBD(); saveTrash(); renderBudget();
+  showToast(`'${itemLabel(kind, data)}' 휴지통으로 이동`, ()=> restoreTrash(0));
+}
+function restoreTrash(i){
+  const t = TRASH[i]; if(!t) return;
+  if(t.kind==='row' && !BD.sections[t.sec]){ alert('원래 있던 예산 섹션이 없어 복원할 수 없어요.'); return; }
+  const list = listOf(t.kind, t.sec);
+  if(list.some(x=> x.id===t.data.id)) t.data.id = 'n'+Date.now().toString(36);
+  list.splice(Math.min(t.pos, list.length), 0, t.data);
+  TRASH.splice(i, 1);
+  saveBD(); saveTrash(); renderBudget(); renderTrash();
+  hideToast();
+}
+function purgeTrash(i){
+  if(!confirm('완전히 삭제할까요? 되돌릴 수 없어요.')) return;
+  TRASH.splice(i, 1); saveTrash(); renderTrash(); renderBudget();
+}
+function emptyTrash(){
+  if(!TRASH.length || !confirm(`휴지통의 ${TRASH.length}개를 모두 완전히 삭제할까요?`)) return;
+  TRASH = []; saveTrash(); renderTrash(); renderBudget();
+}
+function openTrash(){ renderTrash(); document.getElementById('trashOverlay').style.display = 'flex'; }
+function closeTrash(){ document.getElementById('trashOverlay').style.display = 'none'; }
+function renderTrash(){
+  const body = document.getElementById('trashBody');
+  if(!body) return;
+  if(!TRASH.length){ body.innerHTML = `<div class="packEmpty" style="padding:24px 0">휴지통이 비어 있어요.</div>`; return; }
+  body.innerHTML = TRASH.map((t,i)=>{
+    const when = new Date(t.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    const where = t.kind==='row' && BD.sections[t.sec] ? BD.sections[t.sec].title.replace(/^\d+\.\s*/,'') : KIND_NAME[t.kind];
+    return `<div class="trashRow">
+      <div class="l"><div class="item">${escapeHtml(itemLabel(t.kind, t.data))}</div><div class="det">${escapeHtml(where)} · ${when} 삭제</div></div>
+      <button class="mini wide" onclick="restoreTrash(${i})">↩ 복원</button>
+      <button class="mini" title="완전히 삭제" onclick="purgeTrash(${i})">✕</button>
+    </div>`;
+  }).join('');
+}
+function resetBudget(){
+  if(!confirm('이 기기에서 고친 예산·체크 내용을 지우고 원본 계획으로 되돌릴까요? (체크 표시와 휴지통은 그대로 둡니다)')) return;
+  localStorage.removeItem(KEY('budgetData'));
+  BD = baseBudgetData();
+  pushData();
+  renderBudget();
+}
+
+// 하단 알림 (되돌리기 버튼)
+let toastTimer = null, toastUndo = null;
+function showToast(msg, undo){
+  const el = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  toastUndo = undo;
+  document.getElementById('toastUndo').style.display = undo ? '' : 'none';
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, 5000);
+}
+function hideToast(){ document.getElementById('toast').classList.remove('show'); toastUndo = null; }
+function undoToast(){ if(toastUndo) toastUndo(); }
 
 // ─── 준비물 (Firebase Firestore 공유) ──────────────────────────
 const firebaseConfig = TRIP.firebase ? TRIP.firebase.config : null;
@@ -776,7 +1028,14 @@ function initPack(){
     if(!window.firebase || !firebaseConfig) return;
     if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     firebase.auth().onAuthStateChanged((user)=>{
-      if(user && !packReady){ packReady = true; packDb = firebase.firestore(); subscribePack(); }
+      if(user && !packReady){
+        packReady = true;
+        packDb = firebase.firestore();
+        // 오프라인에서 바꾼 내용도 폰에 보관했다가 연결되면 올라가게
+        packDb.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+        subscribePack();
+        subscribeBudget();
+      }
     });
     firebase.auth().signInAnonymously().catch((err)=> console.warn('anon auth failed', err));
   }catch(e){ console.warn('firebase init failed', e); }
