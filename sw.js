@@ -1,5 +1,5 @@
 // 여행마다 CACHE 이름을 다르게, 내용을 고치면 v 숫자를 올리세요
-const CACHE = "tp-26sOsaka-v2";
+const CACHE = "tp-26sOsaka-v3";
 const SHELL = ["./index.html", "./trip.js", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {

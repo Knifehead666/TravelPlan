@@ -231,7 +231,9 @@
     background:transparent; color:var(--accent); font-weight:700; font-size:13px; cursor:pointer;
   }
   .bTable + .addBtn{margin-top:10px;}
-  .budgetTools{display:flex; justify-content:flex-end; margin-bottom:12px;}
+  .budgetTools{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;}
+  .syncState{font-size:11.5px; color:var(--text-dim); font-weight:600;}
+  .syncState.err{color:#dc2626;}
   .toolBtn{border:1px solid var(--card-border); background:var(--card); color:var(--text); font-size:12.5px; font-weight:700; padding:8px 12px; border-radius:999px; cursor:pointer; box-shadow:var(--shadow);}
   .linkBtn{background:none; border:none; color:var(--accent); font-weight:700; text-decoration:underline; cursor:pointer; padding:0; font-size:13px;}
   .fLabel{display:block; font-size:12px; font-weight:700; color:var(--text-dim); margin-bottom:10px;}
@@ -554,7 +556,7 @@ function switchMode(m){
   const titles = {
     weather: [`🌤️ ${T} 여행 날씨`, `${D} · 시간별 기온·강수량`, '데이터 출처: Open-Meteo.com (무료 기상 예보 API) · 예보는 갱신 시점 기준 최신값입니다.'],
     itinerary: [`${TRIP.emoji} ${T} 여행 일정`, `${D} · 시간별 상세 일정 (날짜 탭을 길게 누르면 순서 변경)`, '가격은 2인 기준 예상 금액이며 실제와 다를 수 있습니다.'],
-    budget: [`💰 ${T} 예산·체크`, `${D} · 예산 요약, 쇼핑 목록, 필수 확인사항`, '✏️ 수정 · 🗑️ 삭제(휴지통에서 복원 가능). 체크와 수정 내용은 이 기기에만 저장됩니다.'],
+    budget: [`💰 ${T} 예산·체크`, `${D} · 예산 요약, 쇼핑 목록, 필수 확인사항`, '✏️ 수정 · 🗑️ 삭제(휴지통에서 복원 가능). 체크·수정 내용은 함께 여행하는 모두에게 공유됩니다.'],
     pack: ['🎒 여행 준비물', '호텔 바우처·QR·티켓·구매 목록을 등록하고 다같이 확인하세요', '이미지와 메모는 이 여행에 참여하는 모두에게 공유됩니다. 민감한 정보는 올리지 않는 걸 권장해요.'],
   };
   const [t, s, f] = titles[m];
@@ -792,8 +794,38 @@ let BD = loadJSON('budgetData', null) || baseBudgetData();   // 현재 편집본
 let TRASH = loadJSON('trash', []);                           // [{kind, sec, pos, data, at}]
 let CHECKS = loadJSON('checks', {});
 function isEdited(){ return localStorage.getItem(KEY('budgetData')) !== null; }
-function saveBD(){ if(!BD.sig) BD.sig = BASE_SIG; saveJSON('budgetData', BD); }
-function saveTrash(){ saveJSON('trash', TRASH); }
+function saveBD(){ if(!BD.sig) BD.sig = BASE_SIG; saveJSON('budgetData', BD); pushData(); }
+function saveTrash(){ saveJSON('trash', TRASH); pushTrash(); }
+
+// ── 두 폰 공유: Firestore 문서 trips/<id>/shared/budget ──
+// data: 편집본 JSON 문자열(null이면 원본 사용), trash: JSON 문자열, checks: {id: true/false}
+let budgetRef = null, budgetSync = 'off', budgetErr = '';   // off | on | error
+function remoteSet(obj){
+  if(!budgetRef) return;
+  budgetRef.set({...obj, updatedAt: firebase.firestore.FieldValue.serverTimestamp()}, {merge:true})
+    .catch(e=>{ budgetErr = e.message; budgetSync = 'error'; if(MODE==='budget') renderBudget(); });
+}
+function pushData(){ remoteSet({data: isEdited() ? JSON.stringify(BD) : null}); }
+function pushTrash(){ remoteSet({trash: JSON.stringify(TRASH)}); }
+function subscribeBudget(){
+  budgetRef = packDb.doc(PACK_PATH + '/shared/budget');
+  budgetRef.onSnapshot((snap)=>{
+    budgetSync = 'on'; budgetErr = '';
+    if(!snap.exists){
+      // 아직 공유본이 없으면 이 기기의 내용을 처음 공유본으로 올림
+      remoteSet({data: isEdited() ? JSON.stringify(BD) : null, trash: JSON.stringify(TRASH), checks: CHECKS});
+      return;
+    }
+    const d = snap.data();
+    if(d.data){ try{ BD = JSON.parse(d.data); localStorage.setItem(KEY('budgetData'), d.data); }catch(e){} }
+    else { localStorage.removeItem(KEY('budgetData')); BD = baseBudgetData(); }
+    try{ TRASH = d.trash ? JSON.parse(d.trash) : []; }catch(e){ TRASH = []; }
+    saveJSON('trash', TRASH);
+    CHECKS = d.checks || {}; saveJSON('checks', CHECKS);
+    if(MODE==='budget') renderBudget();
+    if(document.getElementById('trashOverlay').style.display==='flex') renderTrash();
+  }, (err)=>{ budgetSync = 'error'; budgetErr = err.message; if(MODE==='budget') renderBudget(); });
+}
 
 const KIND_NAME = {checklist:'확인사항', shopping:'쇼핑', row:'예산'};
 const FIELDS = {
@@ -804,7 +836,11 @@ const FIELDS = {
 function listOf(kind, sec){ return kind==='row' ? BD.sections[sec].rows : BD[kind]; }
 function itemLabel(kind, d){ return kind==='shopping' ? `${d.cat} · ${d.items}` : d.item || d.cat || '(이름 없음)'; }
 
-function toggleCheck(id){ CHECKS[id] = !CHECKS[id]; saveJSON('checks', CHECKS); renderBudget(); }
+function toggleCheck(id){
+  CHECKS[id] = !CHECKS[id]; saveJSON('checks', CHECKS);
+  remoteSet({checks: {[id]: CHECKS[id]}});   // merge라서 이 항목만 바뀜 → 동시에 체크해도 안 덮어씀
+  renderBudget();
+}
 
 function sectionTotal(s){ return s.rows.reduce((t,r)=> t + (Number(r.amt)||0), 0); }
 
@@ -818,7 +854,9 @@ function renderBudget(){
       <button class="mini" title="수정" onclick="openEdit('${kind}',${s},'${id}')">✏️</button>
       <button class="mini" title="삭제" onclick="deleteItem('${kind}',${s},'${id}')">🗑️</button></div>`;
 
+  const syncTxt = budgetSync==='on' ? '☁️ 함께 보는 중' : budgetSync==='error' ? '⚠️ 공유 안 됨 · 이 기기에만 저장' : '⏳ 공유 연결 중…';
   let html = `<div class="budgetTools">
+      <span class="syncState${budgetSync==='error'?' err':''}" title="${escapeHtml(budgetErr)}">${syncTxt}</span>
       <button class="toolBtn" onclick="openTrash()">🗑️ 휴지통${TRASH.length?` (${TRASH.length})`:''}</button>
     </div>`;
   if(isEdited() && BD.sig && BD.sig !== BASE_SIG){
@@ -908,7 +946,8 @@ function saveEdit(){
   const main = kind==='shopping' ? (vals.cat || vals.items) : vals.item;
   if(!main){ alert(kind==='shopping' ? '카테고리나 품목을 입력해주세요.' : '항목을 입력해주세요.'); return; }
   const list = listOf(kind, sec);
-  if(id){ Object.assign(list.find(x=> x.id===id), vals); }
+  const target = id ? list.find(x=> x.id===id) : null;   // 수정 중 다른 폰이 지웠으면 새 항목으로 저장
+  if(target){ Object.assign(target, vals); }
   else  { list.push({id:'n'+Date.now().toString(36), ...vals}); }
   saveBD(); closeEdit(); renderBudget();
 }
@@ -961,6 +1000,7 @@ function resetBudget(){
   if(!confirm('이 기기에서 고친 예산·체크 내용을 지우고 원본 계획으로 되돌릴까요? (체크 표시와 휴지통은 그대로 둡니다)')) return;
   localStorage.removeItem(KEY('budgetData'));
   BD = baseBudgetData();
+  pushData();
   renderBudget();
 }
 
@@ -988,7 +1028,14 @@ function initPack(){
     if(!window.firebase || !firebaseConfig) return;
     if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     firebase.auth().onAuthStateChanged((user)=>{
-      if(user && !packReady){ packReady = true; packDb = firebase.firestore(); subscribePack(); }
+      if(user && !packReady){
+        packReady = true;
+        packDb = firebase.firestore();
+        // 오프라인에서 바꾼 내용도 폰에 보관했다가 연결되면 올라가게
+        packDb.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+        subscribePack();
+        subscribeBudget();
+      }
     });
     firebase.auth().signInAnonymously().catch((err)=> console.warn('anon auth failed', err));
   }catch(e){ console.warn('firebase init failed', e); }
