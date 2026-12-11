@@ -149,16 +149,37 @@
   .iti-period{font-size:12px; font-weight:700; color:var(--accent); margin:0 0 8px 50px;}
   .iti-period:not(:first-child){margin-top:8px;}
 
-  .packGrid{display:grid; grid-template-columns:repeat(auto-fill, minmax(140px,1fr)); gap:12px;}
-  .packCard{background:var(--card); border:1px solid var(--card-border); border-radius:14px; overflow:hidden; box-shadow:var(--shadow); position:relative;}
-  .packCard img{width:100%; aspect-ratio:1/1; object-fit:cover; display:block; background:#e2e8f0; cursor:pointer;}
-  .packCard .memo{padding:8px 10px; font-size:12.5px; word-break:break-word;}
-  .packCard .delBtn{
-    position:absolute; top:6px; right:6px; width:24px; height:24px; border-radius:50%;
-    background:rgba(0,0,0,0.55); color:#fff; border:none; font-size:14px; line-height:1; cursor:pointer;
-    display:flex; align-items:center; justify-content:center;
+  /* 준비물: 한 줄 카드 (확인사항 카드의 약 2/3 높이) */
+  .packList{display:flex; flex-direction:column; gap:10px; padding-bottom:70px;}
+  .packRow{
+    display:flex; align-items:center; gap:10px; min-height:80px; padding:8px 10px 8px 12px;
+    background:var(--card); border:1px solid var(--card-border); border-radius:14px; box-shadow:var(--shadow); cursor:pointer;
   }
-  .packEmpty{text-align:center; color:var(--text-dim); font-size:13px; padding:40px 0;}
+  .packRow .box{flex:0 0 24px; width:24px; height:24px; border-radius:7px; border:2px solid var(--card-border); display:flex; align-items:center; justify-content:center; font-size:15px; color:#fff;}
+  .packRow.done .box{background:var(--ok); border-color:var(--ok);}
+  .packRow .thumb{flex:0 0 64px; width:64px; height:64px; border-radius:10px; overflow:hidden; background:var(--bg2);}
+  .packRow .thumb img{width:100%; height:100%; object-fit:cover; display:block; cursor:zoom-in;}
+  .packRow .noimg{width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:26px; opacity:.7;}
+  .packRow .body{flex:1; min-width:0;}
+  .packRow .ttl{font-weight:700; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .packRow .desc{font-size:12px; color:var(--text-dim); margin-top:2px; line-height:1.35; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere;}
+  .packRow .meta{font-size:10.5px; color:var(--text-dim); margin-top:3px; opacity:.8;}
+  .packRow.done .ttl{text-decoration:line-through; color:var(--text-dim);}
+  .packRow.done .thumb{opacity:.55;}
+  .miniBtns.col{flex-direction:column; align-self:center;}
+  .packSep{font-size:12px; font-weight:700; color:var(--ok); margin:8px 0 -2px 4px;}
+  .packProgress{background:var(--card); border:1px solid var(--card-border); border-radius:14px; padding:10px 14px; box-shadow:var(--shadow); margin-bottom:12px;}
+  .packProgress .lbl{font-size:12.5px; margin-bottom:6px;}
+  .packProgress .bar{height:8px; border-radius:99px; background:var(--bg2); overflow:hidden;}
+  .packProgress .bar div{height:100%; background:var(--ok); border-radius:99px; transition:width .3s ease;}
+  .packEmpty{text-align:center; color:var(--text-dim); font-size:13px; padding:40px 0; line-height:1.7;}
+  .photoBtns{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px;}
+  .photoPick{flex:1; text-align:center; padding:10px; border-radius:10px; border:1.5px dashed var(--card-border); color:var(--accent); font-weight:700; font-size:13px; cursor:pointer;}
+  .tthumb{flex:0 0 36px; width:36px; height:36px; border-radius:8px; overflow:hidden; background:var(--bg2); display:flex; align-items:center; justify-content:center; font-size:16px;}
+  .tthumb img{width:100%; height:100%; object-fit:cover;}
+  a.lnk{color:var(--accent); word-break:break-all;}
+  .iti-personal{font-size:11px; font-weight:700; color:#a855f7; white-space:nowrap; margin-top:2px; text-align:right;}
+  .stat .value.per{color:#a855f7;}
   .fab{
     position:fixed; right:20px; bottom:24px; width:56px; height:56px; border-radius:50%;
     background:var(--accent); color:#fff; border:none; font-size:28px; box-shadow:var(--shadow-lg);
@@ -169,7 +190,7 @@
   .modalBox h3{margin:0 0 14px; font-size:16px;}
   .modalBox input[type=file]{width:100%; margin-bottom:12px; font-size:13px; color:var(--text);}
   .modalBox input[type=text]{width:100%; padding:10px; border-radius:10px; border:1px solid var(--card-border); font-size:13px; margin-bottom:14px; background:var(--bg); color:var(--text);}
-  .modalBox .previewImg{width:100%; max-height:160px; object-fit:contain; border-radius:10px; margin-bottom:12px; display:none; background:#f1f5f9;}
+  .modalBox .previewImg{width:100%; max-height:200px; object-fit:contain; border-radius:10px; margin-bottom:12px; display:none; background:#f1f5f9;}
   .modalActions{display:flex; gap:8px;}
   .modalActions button{flex:1; padding:10px; border-radius:10px; border:none; font-weight:700; font-size:13px; cursor:pointer;}
   .btnCancel{background:var(--bg2); color:var(--text);}
@@ -232,6 +253,8 @@
   }
   .bTable + .addBtn{margin-top:10px;}
   .budgetTools{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;}
+  .payTag{display:inline-block; font-size:10px; font-weight:700; color:#a855f7; background:rgba(168,85,247,.12); padding:1px 6px; border-radius:6px;}
+  .fLabel select{display:block; width:100%; margin-top:4px; padding:9px 10px; border-radius:10px; border:1px solid var(--card-border); font-size:14px; background:var(--bg); color:var(--text);}
   .syncState{font-size:11.5px; color:var(--text-dim); font-weight:600;}
   .syncState.err{color:#dc2626;}
   .toolBtn{border:1px solid var(--card-border); background:var(--card); color:var(--text); font-size:12.5px; font-weight:700; padding:8px 12px; border-radius:999px; cursor:pointer; box-shadow:var(--shadow);}
@@ -296,21 +319,27 @@
   <div id="budgetSection" style="display:none"></div>
 
   <div id="packSection" style="display:none">
-    <div id="packGrid" class="packGrid"></div>
+    <div id="packHead"></div>
+    <div id="packList" class="packList"></div>
     <div id="packEmpty" class="packEmpty" style="display:none"></div>
   </div>
 
   <footer id="pageFooter"></footer>
 </div>
 
-<button id="fabAdd" class="fab" style="display:none" onclick="openPackModal()">+</button>
+<button id="fabAdd" class="fab" style="display:none" onclick="openPackModal(null)" title="준비물 추가">+</button>
 
-<div id="packModalOverlay" class="modalOverlay" style="display:none">
-  <div class="modalBox">
-    <h3>준비물 등록</h3>
-    <input type="file" id="packFile" accept="image/*" onchange="onPackFileChange(event)">
-    <img id="packPreview" class="previewImg">
-    <input type="text" id="packMemo" placeholder="한줄 메모 (예: 호텔 바우처, USJ 티켓 QR)" maxlength="60">
+<div id="packModalOverlay" class="modalOverlay" style="display:none" onclick="closePackModal()">
+  <div class="modalBox" onclick="event.stopPropagation()">
+    <h3 id="packModalTitle">준비물 추가</h3>
+    <img id="packPreview" class="previewImg" alt="">
+    <div class="photoBtns">
+      <label class="photoPick"><span id="packPick">📷 사진 선택 (선택사항)</span>
+        <input type="file" id="packFile" accept="image/*" onchange="onPackFileChange(event)" hidden></label>
+      <button type="button" id="packRemoveImg" class="linkBtn" onclick="removePackImage()" style="display:none">사진 빼기</button>
+    </div>
+    <label class="fLabel">이름<input type="text" id="packMemo" placeholder="예: 여권, 호텔 바우처, USJ 티켓 QR" maxlength="60"></label>
+    <label class="fLabel">설명 (선택)<textarea id="packDesc" rows="3" placeholder="예: 체크인 때 프런트에 보여주기, 1인 2매" maxlength="300"></textarea></label>
     <div class="modalActions">
       <button class="btnCancel" onclick="closePackModal()">취소</button>
       <button class="btnSave" id="packSaveBtn" onclick="savePackItem()">등록</button>
@@ -354,7 +383,7 @@
 
 <div id="trashOverlay" class="modalOverlay" style="display:none" onclick="closeTrash()">
   <div class="modalBox" onclick="event.stopPropagation()">
-    <h3>🗑️ 휴지통</h3>
+    <h3 id="trashTitle">🗑️ 휴지통</h3>
     <div id="trashBody" class="trashBody"></div>
     <div class="modalActions">
       <button class="btnCancel" onclick="emptyTrash()">비우기</button>
@@ -407,6 +436,13 @@ function wmo(code){ return WMO[code] || ['🌡️','-']; }
 
 function money(n, unit){ return (unit||TRIP.currency) + n.toLocaleString('ko-KR'); }
 function escapeHtml(s){ const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+// 글 속 주소(https://…)를 누를 수 있는 링크로 (카드 체크와 겹치지 않게 클릭 전파 막음)
+function linkify(s){
+  return escapeHtml(s||'').replace(/https?:\/\/[^\s<]+/g, (u)=>{
+    const short = u.replace(/^https?:\/\/(www\.)?/,'').slice(0,32) + (u.length>40?'…':'');
+    return `<a class="lnk" href="${u}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🔗 ${short}</a>`;
+  });
+}
 
 function itiIcon(e){
   if(e.icon) return e.icon;
@@ -557,7 +593,7 @@ function switchMode(m){
     weather: [`🌤️ ${T} 여행 날씨`, `${D} · 시간별 기온·강수량`, '데이터 출처: Open-Meteo.com (무료 기상 예보 API) · 예보는 갱신 시점 기준 최신값입니다.'],
     itinerary: [`${TRIP.emoji} ${T} 여행 일정`, `${D} · 시간별 상세 일정 (날짜 탭을 길게 누르면 순서 변경)`, '가격은 2인 기준 예상 금액이며 실제와 다를 수 있습니다.'],
     budget: [`💰 ${T} 예산·체크`, `${D} · 예산 요약, 쇼핑 목록, 필수 확인사항`, '✏️ 수정 · 🗑️ 삭제(휴지통에서 복원 가능). 체크·수정 내용은 함께 여행하는 모두에게 공유됩니다.'],
-    pack: ['🎒 여행 준비물', '호텔 바우처·QR·티켓·구매 목록을 등록하고 다같이 확인하세요', '이미지와 메모는 이 여행에 참여하는 모두에게 공유됩니다. 민감한 정보는 올리지 않는 걸 권장해요.'],
+    pack: ['🎒 여행 준비물', '사진·메모로 등록하고, 챙긴 건 눌러서 체크하세요', '카드를 누르면 챙김 체크 · 사진을 누르면 크게 보기 · 사진과 메모는 함께 여행하는 모두에게 공유됩니다. 여권번호 같은 민감한 정보는 올리지 마세요.'],
   };
   const [t, s, f] = titles[m];
   document.getElementById('pageTitle').textContent = t;
@@ -583,6 +619,10 @@ function renderItineraryPanels(){
   DATES.forEach(dateStr=>{
     const items = ITINERARY[contentKeyOf(dateStr)] || [];
     const total = items.reduce((sum,e)=> sum + (e.price||0), 0);
+    // 개인사용: 통화별 합계 (예: ¥6,000 + ₩29,000)
+    const per = {};
+    items.forEach(e=>{ if(e.personal){ const u = e.personalUnit || TRIP.currency; per[u] = (per[u]||0) + e.personal; } });
+    const perTxt = Object.entries(per).map(([u,v])=> money(v,u)).join(' + ');
     // 지금 진행 중인 항목 표시 (여행 당일에만)
     const nowMin = nowMinIn(dateStr);
     let nowIdx = -1;
@@ -601,7 +641,7 @@ function renderItineraryPanels(){
           <div class="iti-card">
             <div class="iti-title-row">
               <div class="iti-title">${escapeHtml(e.title)}</div>
-              ${e.price?`<div class="iti-price">${money(e.price)}</div>`:''}
+              <div>${e.price?`<div class="iti-price">${money(e.price)}</div>`:''}${e.personal?`<div class="iti-personal">개인 ${money(e.personal, e.personalUnit)}</div>`:''}</div>
             </div>
             ${e.detail?`<div class="iti-detail">${escapeHtml(e.detail)}</div>`:''}
             ${e.note?`<div class="iti-note">💡 ${escapeHtml(e.note)}</div>`:''}
@@ -612,6 +652,7 @@ function renderItineraryPanels(){
       <div class="summary">
         <div class="stat"><div class="label">일정 항목</div><div class="value">${items.length}개</div></div>
         <div class="stat"><div class="label">예상 비용 (2인)</div><div class="value rain">${money(total)}</div></div>
+        ${perTxt?`<div class="stat"><div class="label">개인 사용</div><div class="value per" style="font-size:${perTxt.length>10?15:20}px">${perTxt}</div></div>`:''}
       </div>
       <div class="iti-list">${rowsHtml}</div>`;
     panels.appendChild(panel);
@@ -785,7 +826,7 @@ function baseBudgetData(){
     checklist: (TRIP.checklist||[]).map((c,i)=>({id:'c'+i, cat:c.cat||'', item:c.item||'', detail:c.detail||'', level:c.level||''})),
     shopping: (TRIP.shopping||[]).map((s,i)=>({id:'s'+i, cat:s.cat||'', items:s.items||'', where:s.where||'', tip:s.tip||''})),
     sections: (B.sections||[]).map((s,si)=>({title:s.title, unit:s.unit, totalNote:s.totalNote||'',
-      rows: s.rows.map((r,ri)=>({id:`b${si}-${ri}`, item:r[0]||'', det:r[1]||'', amt:r[2]||0, note:r[3]||''}))})),
+      rows: s.rows.map((r,ri)=>({id:`b${si}-${ri}`, item:r[0]||'', det:r[1]||'', amt:r[2]||0, note:r[3]||'', split: r[4]!=='me'}))})),
   };
 }
 function strHash(s){ let h=0; for(let i=0;i<s.length;i++){ h=(h*31 + s.charCodeAt(i))|0; } return String(h); }
@@ -823,7 +864,7 @@ function subscribeBudget(){
     saveJSON('trash', TRASH);
     CHECKS = d.checks || {}; saveJSON('checks', CHECKS);
     if(MODE==='budget') renderBudget();
-    if(document.getElementById('trashOverlay').style.display==='flex') renderTrash();
+    if(trashKind==='budget' && document.getElementById('trashOverlay').style.display==='flex') renderTrash();
   }, (err)=>{ budgetSync = 'error'; budgetErr = err.message; if(MODE==='budget') renderBudget(); });
 }
 
@@ -831,7 +872,7 @@ const KIND_NAME = {checklist:'확인사항', shopping:'쇼핑', row:'예산'};
 const FIELDS = {
   checklist: [['cat','구분 (예: 맛집 예약)'],['item','항목'],['detail','내용','area'],['level','중요도','level']],
   shopping:  [['cat','카테고리 (예: 위스키)'],['items','품목'],['where','구매처','area'],['tip','팁','area']],
-  row:       [['item','항목'],['det','세부 내역','area'],['amt','금액','number'],['note','비고']],
+  row:       [['item','항목'],['det','세부 내역','area'],['amt','금액','number'],['split','부담','split'],['note','비고']],
 };
 function listOf(kind, sec){ return kind==='row' ? BD.sections[sec].rows : BD[kind]; }
 function itemLabel(kind, d){ return kind==='shopping' ? `${d.cat} · ${d.items}` : d.item || d.cat || '(이름 없음)'; }
@@ -843,6 +884,19 @@ function toggleCheck(id){
 }
 
 function sectionTotal(s){ return s.rows.reduce((t,r)=> t + (Number(r.amt)||0), 0); }
+// 분담 계산: split!==false(반반)는 인원수로 나누고, false(내가 전부)는 첫 번째 사람이 전액
+function shares(sections){
+  const B = TRIP.budget || {}, n = B.people || 1;
+  let me = 0, other = 0;
+  sections.forEach(s=> s.rows.forEach(r=>{ const a = Number(r.amt)||0; if(r.split===false){ me += a; } else { me += a/n; other += a/n; } }));
+  return {me: Math.round(me), other: Math.round(other)};
+}
+function shareText(sections, unit){
+  const B = TRIP.budget || {}, n = B.people || 1, party = B.party || ['나','동행'];
+  if(n < 2) return '';
+  const {me, other} = shares(sections);
+  return me === other ? `1인 ${money(me, unit)}` : `${party[0]} ${money(me, unit)} · ${party[1]} ${money(other, unit)}`;
+}
 
 function renderBudget(){
   const sec = document.getElementById('budgetSection');
@@ -857,7 +911,7 @@ function renderBudget(){
   const syncTxt = budgetSync==='on' ? '☁️ 함께 보는 중' : budgetSync==='error' ? '⚠️ 공유 안 됨 · 이 기기에만 저장' : '⏳ 공유 연결 중…';
   let html = `<div class="budgetTools">
       <span class="syncState${budgetSync==='error'?' err':''}" title="${escapeHtml(budgetErr)}">${syncTxt}</span>
-      <button class="toolBtn" onclick="openTrash()">🗑️ 휴지통${TRASH.length?` (${TRASH.length})`:''}</button>
+      <button class="toolBtn" onclick="openTrash('budget')">🗑️ 휴지통${TRASH.length?` (${TRASH.length})`:''}</button>
     </div>`;
   if(isEdited() && BD.sig && BD.sig !== BASE_SIG){
     html += `<div class="banner show">원본 계획(trip.js)이 새로 바뀌었어요. 이 기기에서 고친 내용 대신 새 원본을 보려면
@@ -868,7 +922,7 @@ function renderBudget(){
     const secs = (s.sum||[]).map(i=> BD.sections[i]).filter(Boolean);
     const total = secs.reduce((t,x)=> t + sectionTotal(x), 0);
     const unit = secs[0] ? secs[0].unit : TRIP.currency;
-    const sub = people > 1 ? `1인 ${money(Math.round(total/people), unit)}` : '';
+    const sub = shareText(secs, unit);
     return `<div class="stat"><div class="label">${escapeHtml(s.label)}</div><div class="value">${money(total, unit)}</div>${sub?`<div class="sub">${sub}</div>`:''}</div>`;
   }).join('');
   if(summary) html += `<div class="summary">${summary}</div>`;
@@ -880,7 +934,7 @@ function renderBudget(){
       <div class="body">
         <div class="top"><span class="cat">${escapeHtml(c.cat)}</span><span class="lvl${/최고/.test(c.level)?' top1':''}">${escapeHtml(c.level)}</span></div>
         <div class="ttl">${escapeHtml(c.item)}</div>
-        ${c.detail?`<div class="txt">${escapeHtml(c.detail)}</div>`:''}
+        ${c.detail?`<div class="txt">${linkify(c.detail)}</div>`:''}
       </div>
       ${btns('checklist',-1,c.id)}
     </div>`).join('');
@@ -893,8 +947,8 @@ function renderBudget(){
       <div class="body">
         <div class="top"><span class="cat">${escapeHtml(s.cat)}</span></div>
         <div class="ttl">${escapeHtml(s.items)}</div>
-        ${s.where?`<div class="txt"><b>구매처</b> ${escapeHtml(s.where)}</div>`:''}
-        ${s.tip?`<div class="txt">💡 ${escapeHtml(s.tip)}</div>`:''}
+        ${s.where?`<div class="txt"><b>구매처</b> ${linkify(s.where)}</div>`:''}
+        ${s.tip?`<div class="txt">💡 ${linkify(s.tip)}</div>`:''}
       </div>
       ${btns('shopping',-1,s.id)}
     </div>`).join('');
@@ -904,13 +958,13 @@ function renderBudget(){
     html += `<div class="sectionTitle">${escapeHtml(s.title)}</div><div class="bTable">`;
     html += s.rows.map(r=>`
       <div class="bRow">
-        <div class="l"><div class="item">${escapeHtml(r.item)}</div><div class="det">${escapeHtml(r.det)}${r.note?` · ${escapeHtml(r.note)}`:''}</div></div>
+        <div class="l"><div class="item">${escapeHtml(r.item)}</div><div class="det">${r.split===false?`<span class="payTag">${escapeHtml((B.party||['나'])[0])} 부담</span> `:''}${escapeHtml(r.det)}${r.note?` · ${escapeHtml(r.note)}`:''}</div></div>
         <div class="r">
           <div class="amt${Number(r.amt)?'':' zero'}">${Number(r.amt)?money(Number(r.amt),s.unit):'미정'}</div>
           ${btns('row',si,r.id)}
         </div>
       </div>`).join('');
-    html += `<div class="bRow total"><div class="l"><div class="item">합계${people>1?` (${people}인)`:''}</div>${s.totalNote?`<div class="det">${escapeHtml(s.totalNote)}</div>`:''}</div><div class="amt">${money(sectionTotal(s),s.unit)}</div></div>`;
+    html += `<div class="bRow total"><div class="l"><div class="item">합계${people>1?` (${people}인)`:''}</div><div class="det">${shareText([s], s.unit)}${s.totalNote?` · ${escapeHtml(s.totalNote)}`:''}</div></div><div class="amt">${money(sectionTotal(s),s.unit)}</div></div>`;
     html += `</div><button class="addBtn" onclick="openEdit('row',${si},null)">＋ 항목 추가</button>`;
   });
 
@@ -928,10 +982,12 @@ function openEdit(kind, sec, id){
   document.getElementById('editBody').innerHTML = FIELDS[kind].map(([k,label,type])=>{
     if(type==='area') return `<label class="fLabel">${label}<textarea id="f_${k}" rows="3"></textarea></label>`;
     if(type==='number') return `<label class="fLabel">${label} (${BD.sections[sec].unit})<input id="f_${k}" type="text" inputmode="numeric" placeholder="예: 5000"></label>`;
+    if(type==='split'){ const p = (TRIP.budget && TRIP.budget.party) || ['나','동행'];
+      return `<label class="fLabel">${label}<select id="f_${k}"><option value="half">반반 (${p.join('·')})</option><option value="me">${p[0]} 전액</option></select></label>`; }
     if(type==='level') return `<label class="fLabel">${label}<input id="f_${k}" list="levelList"></label>`;
     return `<label class="fLabel">${label}<input id="f_${k}" type="text"></label>`;
   }).join('');
-  FIELDS[kind].forEach(([k])=>{ document.getElementById('f_'+k).value = d[k] ?? ''; });
+  FIELDS[kind].forEach(([k,,type])=>{ document.getElementById('f_'+k).value = type==='split' ? (d.split===false?'me':'half') : (d[k] ?? ''); });
   document.getElementById('editOverlay').style.display = 'flex';
   setTimeout(()=> document.getElementById('f_'+FIELDS[kind][0][0]).focus(), 50);
 }
@@ -941,7 +997,7 @@ function saveEdit(){
   const vals = {};
   FIELDS[kind].forEach(([k,,type])=>{
     const v = document.getElementById('f_'+k).value.trim();
-    vals[k] = type==='number' ? (Number(v.replace(/,/g,''))||0) : v;
+    vals[k] = type==='number' ? (Number(v.replace(/,/g,''))||0) : type==='split' ? (v!=='me') : v;
   });
   const main = kind==='shopping' ? (vals.cat || vals.items) : vals.item;
   if(!main){ alert(kind==='shopping' ? '카테고리나 품목을 입력해주세요.' : '항목을 입력해주세요.'); return; }
@@ -977,27 +1033,46 @@ function purgeTrash(i){
   TRASH.splice(i, 1); saveTrash(); renderTrash(); renderBudget();
 }
 function emptyTrash(){
+  if(trashKind==='pack') return emptyPackTrash();
   if(!TRASH.length || !confirm(`휴지통의 ${TRASH.length}개를 모두 완전히 삭제할까요?`)) return;
   TRASH = []; saveTrash(); renderTrash(); renderBudget();
 }
-function openTrash(){ renderTrash(); document.getElementById('trashOverlay').style.display = 'flex'; }
+// 휴지통 창은 예산·체크와 준비물이 같이 씀
+let trashKind = 'budget';
+function openTrash(kind){
+  trashKind = kind || 'budget';
+  document.getElementById('trashTitle').textContent = trashKind==='pack' ? '🗑️ 준비물 휴지통' : '🗑️ 예산·체크 휴지통';
+  renderTrash();
+  document.getElementById('trashOverlay').style.display = 'flex';
+}
 function closeTrash(){ document.getElementById('trashOverlay').style.display = 'none'; }
 function renderTrash(){
   const body = document.getElementById('trashBody');
   if(!body) return;
-  if(!TRASH.length){ body.innerHTML = `<div class="packEmpty" style="padding:24px 0">휴지통이 비어 있어요.</div>`; return; }
+  const emptyHtml = `<div class="packEmpty" style="padding:24px 0">휴지통이 비어 있어요.</div>`;
+  const whenTxt = (ms)=> new Date(ms).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  if(trashKind==='pack'){
+    if(!packTrash.length){ body.innerHTML = emptyHtml; return; }
+    body.innerHTML = packTrash.map(p=>`<div class="trashRow">
+      <div class="tthumb">${p.imageData?`<img src="${p.imageData}" alt="">`:'📝'}</div>
+      <div class="l"><div class="item">${escapeHtml(p.memo || '(이름 없음)')}</div><div class="det">${whenTxt(tsMs(p.deletedAt))} 삭제</div></div>
+      <button class="mini wide" onclick="restorePackItem('${p.id}')">↩ 복원</button>
+      <button class="mini" title="완전히 삭제" onclick="purgePackItem('${p.id}')">✕</button>
+    </div>`).join('');
+    return;
+  }
+  if(!TRASH.length){ body.innerHTML = emptyHtml; return; }
   body.innerHTML = TRASH.map((t,i)=>{
-    const when = new Date(t.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
     const where = t.kind==='row' && BD.sections[t.sec] ? BD.sections[t.sec].title.replace(/^\d+\.\s*/,'') : KIND_NAME[t.kind];
     return `<div class="trashRow">
-      <div class="l"><div class="item">${escapeHtml(itemLabel(t.kind, t.data))}</div><div class="det">${escapeHtml(where)} · ${when} 삭제</div></div>
+      <div class="l"><div class="item">${escapeHtml(itemLabel(t.kind, t.data))}</div><div class="det">${escapeHtml(where)} · ${whenTxt(t.at)} 삭제</div></div>
       <button class="mini wide" onclick="restoreTrash(${i})">↩ 복원</button>
       <button class="mini" title="완전히 삭제" onclick="purgeTrash(${i})">✕</button>
     </div>`;
   }).join('');
 }
 function resetBudget(){
-  if(!confirm('이 기기에서 고친 예산·체크 내용을 지우고 원본 계획으로 되돌릴까요? (체크 표시와 휴지통은 그대로 둡니다)')) return;
+  if(!confirm('고친 예산·체크 내용을 지우고 원본 계획(엑셀)으로 되돌릴까요? 함께 보는 사람 화면도 바뀝니다. (체크 표시와 휴지통은 그대로 둡니다)')) return;
   localStorage.removeItem(KEY('budgetData'));
   BD = baseBudgetData();
   pushData();
@@ -1019,9 +1094,13 @@ function hideToast(){ document.getElementById('toast').classList.remove('show');
 function undoToast(){ if(toastUndo) toastUndo(); }
 
 // ─── 준비물 (Firebase Firestore 공유) ──────────────────────────
+// 문서: trips/<id>/items/<doc> = {imageData|null, memo(이름), desc(설명), done, deletedAt|null, createdAt}
 const firebaseConfig = TRIP.firebase ? TRIP.firebase.config : null;
 const PACK_PATH = TRIP.firebase ? TRIP.firebase.path : null;
-let packDb = null, packReady = false, packItems = [], pendingFile = null, packError = '';
+let packDb = null, packReady = false, packAll = [], packError = '';
+let packItems = [];      // 휴지통 제외 (표시 순서)
+let packTrash = [];      // deletedAt 있는 것
+let PACK_EDIT = null;    // {id|null, file, removeImage, origImage}
 
 function initPack(){
   try{
@@ -1040,39 +1119,84 @@ function initPack(){
     firebase.auth().signInAnonymously().catch((err)=> console.warn('anon auth failed', err));
   }catch(e){ console.warn('firebase init failed', e); }
 }
+const packCol = ()=> packDb.collection(PACK_PATH + '/items');
 function subscribePack(){
-  packDb.collection(PACK_PATH + '/items').orderBy('createdAt','desc').onSnapshot((snap)=>{
+  packCol().orderBy('createdAt','desc').onSnapshot((snap)=>{
     packError = '';
-    packItems = snap.docs.map(d=> ({id:d.id, ...d.data()}));
+    packAll = snap.docs.map(d=> ({id:d.id, ...d.data()}));
+    const live = packAll.filter(p=> !p.deletedAt);
+    packItems = [...live.filter(p=> !p.done), ...live.filter(p=> p.done)];   // 챙긴 것은 아래로
+    packTrash = packAll.filter(p=> p.deletedAt).sort((a,b)=> tsMs(b.deletedAt) - tsMs(a.deletedAt));
     if(MODE==='pack') renderPack();
+    if(trashKind==='pack' && document.getElementById('trashOverlay').style.display==='flex') renderTrash();
   }, (err)=>{ packError = err.message; console.warn('pack listen failed', err); if(MODE==='pack') renderPack(); });
 }
+function tsMs(t){ return t && t.toMillis ? t.toMillis() : (typeof t==='number' ? t : Date.now()); }
+function fmtDate(t){ const d = new Date(tsMs(t)); return `${d.getMonth()+1}/${d.getDate()}`; }
+
 function renderPack(){
-  const grid = document.getElementById('packGrid');
+  const list = document.getElementById('packList');
+  const head = document.getElementById('packHead');
   const empty = document.getElementById('packEmpty');
-  const showMsg = (msg)=>{ grid.innerHTML = ''; empty.style.display = ''; empty.textContent = msg; };
-  if(!packReady) return showMsg('준비물 공유 서버에 연결하는 중이거나 설정이 필요합니다.');
-  if(packError) return showMsg('준비물 목록을 불러오지 못했습니다: ' + packError);
-  if(packItems.length===0) return showMsg('아직 등록된 준비물이 없어요. 오른쪽 아래 + 버튼으로 추가해보세요.');
+  const showMsg = (msg)=>{ list.innerHTML = ''; empty.style.display = ''; empty.innerHTML = msg; };
+  const total = packItems.length, done = packItems.filter(p=> p.done).length;
+  const syncTxt = packError ? '⚠️ 공유 안 됨' : packReady ? '☁️ 함께 보는 중' : '⏳ 공유 연결 중…';
+  head.innerHTML = `
+    <div class="budgetTools">
+      <span class="syncState${packError?' err':''}">${syncTxt}</span>
+      <button class="toolBtn" onclick="openTrash('pack')">🗑️ 휴지통${packTrash.length?` (${packTrash.length})`:''}</button>
+    </div>
+    ${total ? `<div class="packProgress">
+      <div class="lbl"><b>챙긴 것 ${done} / ${total}</b>${done===total?' · 다 챙겼어요! 🎉':''}</div>
+      <div class="bar"><div style="width:${total?Math.round(done/total*100):0}%"></div></div>
+    </div>` : ''}`;
+  if(!packReady) return showMsg('준비물 공유 서버에 연결하는 중이에요…');
+  if(packError) return showMsg('준비물 목록을 불러오지 못했어요.<br><small>' + escapeHtml(packError) + '</small>');
+  if(!total) return showMsg('아직 등록된 준비물이 없어요.<br>오른쪽 아래 <b>＋</b> 버튼으로 사진이나 메모를 추가해보세요.<br><small>예: 여권, 호텔 바우처, USJ 티켓 QR, 돼지코</small>');
   empty.style.display = 'none';
-  grid.innerHTML = packItems.map(it => `
-    <div class="packCard">
-      <button class="delBtn" onclick="deletePackItem('${it.id}')">×</button>
-      <img src="${it.imageData}" alt="" onclick="viewPackItem('${it.id}')">
-      <div class="memo">${escapeHtml(it.memo || '')}</div>
-    </div>`).join('');
+  let firstDone = true;
+  list.innerHTML = packItems.map(it=>{
+    let sep = '';
+    if(it.done && firstDone){ firstDone = false; sep = `<div class="packSep">✓ 챙긴 것</div>`; }
+    const thumb = it.imageData
+      ? `<img src="${it.imageData}" alt="" onclick="event.stopPropagation(); viewPackItem('${it.id}')">`
+      : `<div class="noimg">📝</div>`;
+    return `${sep}
+      <div class="packRow${it.done?' done':''}" onclick="togglePackDone('${it.id}')">
+        <div class="box">${it.done?'✓':''}</div>
+        <div class="thumb">${thumb}</div>
+        <div class="body">
+          <div class="ttl">${escapeHtml(it.memo || '(이름 없음)')}</div>
+          ${it.desc?`<div class="desc">${linkify(it.desc)}</div>`:''}
+          <div class="meta">${it.createdAt?fmtDate(it.createdAt)+' 등록':'저장 중…'}${it.imageData?' · 사진 있음':''}</div>
+        </div>
+        <div class="miniBtns col" onclick="event.stopPropagation()">
+          <button class="mini" title="수정" onclick="openPackModal('${it.id}')">✏️</button>
+          <button class="mini" title="삭제" onclick="deletePackItem('${it.id}')">🗑️</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+function togglePackDone(id){
+  const it = packItems.find(p=> p.id===id); if(!it) return;
+  packCol().doc(id).update({done: !it.done}).catch(e=> alert('저장 실패: ' + e.message));
 }
 
-let packViewerIndex = -1, packViewerTouchX = null;
-function viewPackItem(id){ const idx = packItems.findIndex(p=> p.id===id); if(idx >= 0) showPackViewer(idx); }
+// 크게 보기 (사진 있는 것만 넘겨보기)
+let packViewerList = [], packViewerIndex = -1, packViewerTouchX = null;
+function viewPackItem(id){
+  packViewerList = packItems.filter(p=> p.imageData);
+  const idx = packViewerList.findIndex(p=> p.id===id);
+  if(idx >= 0) showPackViewer(idx);
+}
 function showPackViewer(idx){
-  if(packItems.length===0) return;
-  packViewerIndex = (idx + packItems.length) % packItems.length;
-  const it = packItems[packViewerIndex];
+  const L = packViewerList; if(!L.length) return;
+  packViewerIndex = (idx + L.length) % L.length;
+  const it = L[packViewerIndex];
   document.getElementById('packViewerImg').src = it.imageData;
-  document.getElementById('packViewerMemo').textContent = it.memo || '';
-  document.getElementById('packViewerCounter').textContent = `${packViewerIndex+1} / ${packItems.length}`;
-  const multi = packItems.length > 1;
+  document.getElementById('packViewerMemo').innerHTML = `<b>${escapeHtml(it.memo||'')}</b>${it.desc?`<br><span style="opacity:.8">${linkify(it.desc)}</span>`:''}`;
+  document.getElementById('packViewerCounter').textContent = `${packViewerIndex+1} / ${L.length}`;
+  const multi = L.length > 1;
   document.getElementById('packViewerPrevBtn').style.display = multi ? 'flex' : 'none';
   document.getElementById('packViewerNextBtn').style.display = multi ? 'flex' : 'none';
   document.getElementById('packViewerOverlay').style.display = 'flex';
@@ -1091,22 +1215,36 @@ document.addEventListener('keydown', (ev)=>{
   if(document.getElementById('packViewerOverlay').style.display !== 'flex') return;
   if(ev.key==='ArrowRight') packViewerNext(); else if(ev.key==='ArrowLeft') packViewerPrev(); else if(ev.key==='Escape') closePackViewer();
 });
-function openPackModal(){ document.getElementById('packModalOverlay').style.display = 'flex'; }
-function closePackModal(){
-  document.getElementById('packModalOverlay').style.display = 'none';
+
+// 추가·수정 창
+function openPackModal(id){
+  const it = id ? packAll.find(p=> p.id===id) : null;
+  PACK_EDIT = {id: id || null, file: null, removeImage: false, origImage: it ? it.imageData || null : null};
+  document.getElementById('packModalTitle').textContent = id ? '준비물 수정' : '준비물 추가';
+  document.getElementById('packMemo').value = it ? (it.memo || '') : '';
+  document.getElementById('packDesc').value = it ? (it.desc || '') : '';
   document.getElementById('packFile').value = '';
-  document.getElementById('packMemo').value = '';
-  document.getElementById('packPreview').style.display = 'none';
-  pendingFile = null;
+  document.getElementById('packSaveBtn').textContent = id ? '저장' : '등록';
+  setPackPreview(PACK_EDIT.origImage);
+  document.getElementById('packModalOverlay').style.display = 'flex';
 }
+function setPackPreview(src){
+  const img = document.getElementById('packPreview');
+  const pick = document.getElementById('packPick');
+  if(src){ img.src = src; img.style.display = 'block'; pick.textContent = '📷 사진 바꾸기'; document.getElementById('packRemoveImg').style.display = ''; }
+  else { img.removeAttribute('src'); img.style.display = 'none'; pick.textContent = '📷 사진 선택 (선택사항)'; document.getElementById('packRemoveImg').style.display = 'none'; }
+}
+function closePackModal(){ document.getElementById('packModalOverlay').style.display = 'none'; PACK_EDIT = null; }
 function onPackFileChange(ev){
   const file = ev.target.files[0];
-  if(!file) return;
-  pendingFile = file;
+  if(!file || !PACK_EDIT) return;
+  PACK_EDIT.file = file; PACK_EDIT.removeImage = false;
   const reader = new FileReader();
-  reader.onload = (e)=>{ const img = document.getElementById('packPreview'); img.src = e.target.result; img.style.display = 'block'; };
+  reader.onload = (e)=> setPackPreview(e.target.result);
   reader.readAsDataURL(file);
 }
+function removePackImage(){ if(!PACK_EDIT) return; PACK_EDIT.file = null; PACK_EDIT.removeImage = true; document.getElementById('packFile').value = ''; setPackPreview(null); }
+
 function loadImageEl(file){
   return new Promise((resolve, reject)=>{
     const reader = new FileReader();
@@ -1136,23 +1274,43 @@ async function compressToDataUrl(file){
   return dataUrl;
 }
 async function savePackItem(){
+  if(!PACK_EDIT) return;
   const memo = document.getElementById('packMemo').value.trim();
-  if(!pendingFile){ alert('사진을 선택해주세요.'); return; }
-  if(!packReady){ alert('준비물 기능이 아직 연결되지 않았습니다.'); return; }
+  const desc = document.getElementById('packDesc').value.trim();
+  const hasImage = PACK_EDIT.file || (PACK_EDIT.origImage && !PACK_EDIT.removeImage);
+  if(!memo && !hasImage){ alert('이름을 입력하거나 사진을 골라주세요.'); return; }
+  if(!packReady){ alert('준비물 공유 서버에 아직 연결되지 않았어요. 잠시 후 다시 시도해주세요.'); return; }
   const btn = document.getElementById('packSaveBtn');
-  btn.disabled = true; btn.textContent = '등록 중...';
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = '저장 중...';
   try{
-    const dataUrl = await compressToDataUrl(pendingFile);
-    if(dataUrl.length > 950000){ alert('이미지 용량이 너무 커서 저장할 수 없어요.'); return; }
-    await packDb.collection(PACK_PATH + '/items').add({ imageData: dataUrl, memo, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
-    closePackModal();
-  }catch(e){ alert('등록 실패: ' + e.message); }
-  finally{ btn.disabled = false; btn.textContent = '등록'; }
+    const data = {memo, desc};
+    if(PACK_EDIT.file){
+      const dataUrl = await compressToDataUrl(PACK_EDIT.file);
+      if(dataUrl.length > 950000){ alert('이미지 용량이 너무 커서 저장할 수 없어요.'); return; }
+      data.imageData = dataUrl;
+    } else if(PACK_EDIT.removeImage){ data.imageData = null; }
+    if(PACK_EDIT.id){ packCol().doc(PACK_EDIT.id).update(data); }
+    else { packCol().add({imageData:null, ...data, done:false, deletedAt:null, createdAt: firebase.firestore.FieldValue.serverTimestamp()}); }
+    closePackModal();   // 오프라인이어도 바로 닫힘 (연결되면 올라감)
+  }catch(e){ alert('저장 실패: ' + e.message); }
+  finally{ btn.disabled = false; btn.textContent = label; }
 }
-async function deletePackItem(id){
-  if(!confirm('삭제할까요?')) return;
-  try{ await packDb.collection(PACK_PATH + '/items').doc(id).delete(); }
-  catch(e){ alert('삭제 실패: ' + e.message); }
+
+// 삭제 → 휴지통 (deletedAt 표시만, 복원 가능)
+function deletePackItem(id){
+  const it = packAll.find(p=> p.id===id); if(!it) return;
+  packCol().doc(id).update({deletedAt: Date.now()}).catch(e=> alert('삭제 실패: ' + e.message));
+  showToast(`'${it.memo || '사진'}' 휴지통으로 이동`, ()=>{ restorePackItem(id); hideToast(); });
+}
+function restorePackItem(id){ packCol().doc(id).update({deletedAt: null}).catch(e=> alert('복원 실패: ' + e.message)); }
+function purgePackItem(id){
+  if(!confirm('완전히 삭제할까요? 되돌릴 수 없어요.')) return;
+  packCol().doc(id).delete().catch(e=> alert('삭제 실패: ' + e.message));
+}
+function emptyPackTrash(){
+  if(!packTrash.length || !confirm(`휴지통의 ${packTrash.length}개를 모두 완전히 삭제할까요?`)) return;
+  packTrash.forEach(p=> packCol().doc(p.id).delete());
 }
 
 // ─── 시작 ───────────────────────────────────────────────────
