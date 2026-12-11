@@ -167,6 +167,11 @@
   .packRow.done .ttl{text-decoration:line-through; color:var(--text-dim);}
   .packRow.done .thumb{opacity:.55;}
   .miniBtns.col{flex-direction:column; align-self:center;}
+  .mini.arrow{font-size:12px; color:var(--accent); font-weight:700;}
+  .mini:disabled{opacity:.3; cursor:default;}
+  .packRow.reorder{cursor:default; border-style:dashed;}
+  .toolGroup{display:flex; gap:6px;}
+  .toolBtn.on{background:var(--accent); color:#fff; border-color:var(--accent);}
   .packSep{font-size:12px; font-weight:700; color:var(--ok); margin:8px 0 -2px 4px;}
   .packProgress{background:var(--card); border:1px solid var(--card-border); border-radius:14px; padding:10px 14px; box-shadow:var(--shadow); margin-bottom:12px;}
   .packProgress .lbl{font-size:12.5px; margin-bottom:6px;}
@@ -204,9 +209,12 @@
   .viewerBox img{max-width:100%; max-height:78vh; border-radius:12px; object-fit:contain;}
   .viewerMemo{color:#fff; text-align:center; margin-top:14px; font-size:14px; padding:0 10px;}
   .viewerClose{position:fixed; top:16px; right:16px; width:38px; height:38px; border-radius:50%; background:rgba(255,255,255,0.15); color:#fff; border:none; font-size:20px; cursor:pointer;}
+  .zoomBox{touch-action:none; overflow:hidden; border-radius:12px; display:flex; justify-content:center; max-width:100%;}
+  .zoomBox img{max-width:100%; max-height:72vh; object-fit:contain; transform-origin:0 0; user-select:none; -webkit-user-select:none; will-change:transform;}
+  .zoomHint{color:rgba(255,255,255,.55); font-size:11px; margin-top:8px; text-align:center;}
   .viewerNav{
-    position:fixed; top:50%; transform:translateY(-50%); width:44px; height:44px; border-radius:50%;
-    background:rgba(255,255,255,0.15); color:#fff; border:none; font-size:24px; cursor:pointer;
+    position:fixed; top:50%; transform:translateY(-50%); width:48px; height:48px; border-radius:50%;
+    background:rgba(255,255,255,0.22); color:#fff; border:none; font-size:24px; cursor:pointer;
     display:flex; align-items:center; justify-content:center; z-index:41;
   }
   .viewerNav:disabled{opacity:.3; cursor:default;}
@@ -347,15 +355,15 @@
   </div>
 </div>
 
-<div id="packViewerOverlay" class="viewerOverlay" style="display:none" onclick="closePackViewer()"
-     ontouchstart="onViewerTouchStart(event)" ontouchend="onViewerTouchEnd(event)">
+<div id="packViewerOverlay" class="viewerOverlay" style="display:none" onclick="closePackViewer()">
   <button class="viewerClose" onclick="event.stopPropagation(); closePackViewer()">×</button>
   <div id="packViewerCounter" class="viewerCounter"></div>
   <button id="packViewerPrevBtn" class="viewerNav viewerPrev" onclick="event.stopPropagation(); packViewerPrev()">‹</button>
   <button id="packViewerNextBtn" class="viewerNav viewerNext" onclick="event.stopPropagation(); packViewerNext()">›</button>
   <div class="viewerBox" onclick="event.stopPropagation()">
-    <img id="packViewerImg" src="" alt="">
+    <div id="zoomBox" class="zoomBox"><img id="packViewerImg" src="" alt="" draggable="false"></div>
     <div id="packViewerMemo" class="viewerMemo"></div>
+    <div class="zoomHint">두 손가락으로 확대 · 두 번 탭하면 확대/원래대로 · 넘기기는 ‹ › 버튼</div>
   </div>
 </div>
 
@@ -583,6 +591,7 @@ function switchMode(m){
   document.getElementById('itinerarySection').style.display = m==='itinerary' ? '' : 'none';
   document.getElementById('budgetSection').style.display = m==='budget' ? '' : 'none';
   document.getElementById('packSection').style.display = m==='pack' ? '' : 'none';
+  packReorder = false;
   document.getElementById('fabAdd').style.display = m==='pack' ? 'flex' : 'none';
   document.getElementById('refreshBox').style.display = m==='weather' ? '' : 'none';
   const showTabs = m==='weather' || m==='itinerary';
@@ -1101,6 +1110,9 @@ let packDb = null, packReady = false, packAll = [], packError = '';
 let packItems = [];      // 휴지통 제외 (표시 순서)
 let packTrash = [];      // deletedAt 있는 것
 let PACK_EDIT = null;    // {id|null, file, removeImage, origImage}
+let packReorder = false; // 순서 바꾸기 모드
+// 표시 순서: order 작은 게 위. order 없으면(옛 항목) 최근 등록이 위
+const packKey = (p)=> typeof p.order === 'number' ? p.order : -tsMs(p.createdAt)/1000;
 
 function initPack(){
   try{
@@ -1123,8 +1135,8 @@ const packCol = ()=> packDb.collection(PACK_PATH + '/items');
 function subscribePack(){
   packCol().orderBy('createdAt','desc').onSnapshot((snap)=>{
     packError = '';
-    packAll = snap.docs.map(d=> ({id:d.id, ...d.data()}));
-    const live = packAll.filter(p=> !p.deletedAt);
+    packAll = snap.docs.map(d=> ({id:d.id, ...d.data({serverTimestamps:'estimate'})}));   // 저장 직후에도 날짜 바로 표시
+    const live = packAll.filter(p=> !p.deletedAt).sort((a,b)=> packKey(a) - packKey(b));
     packItems = [...live.filter(p=> !p.done), ...live.filter(p=> p.done)];   // 챙긴 것은 아래로
     packTrash = packAll.filter(p=> p.deletedAt).sort((a,b)=> tsMs(b.deletedAt) - tsMs(a.deletedAt));
     if(MODE==='pack') renderPack();
@@ -1144,8 +1156,12 @@ function renderPack(){
   head.innerHTML = `
     <div class="budgetTools">
       <span class="syncState${packError?' err':''}">${syncTxt}</span>
-      <button class="toolBtn" onclick="openTrash('pack')">🗑️ 휴지통${packTrash.length?` (${packTrash.length})`:''}</button>
+      <span class="toolGroup">
+        ${total > 1 ? `<button class="toolBtn${packReorder?' on':''}" onclick="togglePackReorder()">${packReorder?'✓ 완료':'↕ 순서'}</button>` : ''}
+        ${packReorder ? '' : `<button class="toolBtn" onclick="openTrash('pack')">🗑️ 휴지통${packTrash.length?` (${packTrash.length})`:''}</button>`}
+      </span>
     </div>
+    ${packReorder ? `<div class="banner show" style="margin-bottom:12px">▲▼ 버튼으로 순서를 바꾸고 <b>✓ 완료</b>를 누르세요. 챙긴 것은 챙긴 것끼리 움직여요.</div>` : ''}
     ${total ? `<div class="packProgress">
       <div class="lbl"><b>챙긴 것 ${done} / ${total}</b>${done===total?' · 다 챙겼어요! 🎉':''}</div>
       <div class="bar"><div style="width:${total?Math.round(done/total*100):0}%"></div></div>
@@ -1155,14 +1171,16 @@ function renderPack(){
   if(!total) return showMsg('아직 등록된 준비물이 없어요.<br>오른쪽 아래 <b>＋</b> 버튼으로 사진이나 메모를 추가해보세요.<br><small>예: 여권, 호텔 바우처, USJ 티켓 QR, 돼지코</small>');
   empty.style.display = 'none';
   let firstDone = true;
+  const groupOf = (it)=> packItems.filter(p=> !!p.done === !!it.done);
   list.innerHTML = packItems.map(it=>{
+    const g = groupOf(it), gi = g.indexOf(it);
     let sep = '';
     if(it.done && firstDone){ firstDone = false; sep = `<div class="packSep">✓ 챙긴 것</div>`; }
     const thumb = it.imageData
       ? `<img src="${it.imageData}" alt="" onclick="event.stopPropagation(); viewPackItem('${it.id}')">`
       : `<div class="noimg">📝</div>`;
     return `${sep}
-      <div class="packRow${it.done?' done':''}" onclick="togglePackDone('${it.id}')">
+      <div class="packRow${it.done?' done':''}${packReorder?' reorder':''}" onclick="${packReorder?'':`togglePackDone('${it.id}')`}">
         <div class="box">${it.done?'✓':''}</div>
         <div class="thumb">${thumb}</div>
         <div class="body">
@@ -1171,11 +1189,35 @@ function renderPack(){
           <div class="meta">${it.createdAt?fmtDate(it.createdAt)+' 등록':'저장 중…'}${it.imageData?' · 사진 있음':''}</div>
         </div>
         <div class="miniBtns col" onclick="event.stopPropagation()">
+          ${packReorder ? `
+          <button class="mini arrow" title="위로" onclick="movePackItem('${it.id}',-1)" ${gi===0?'disabled':''}>▲</button>
+          <button class="mini arrow" title="아래로" onclick="movePackItem('${it.id}',1)" ${gi===g.length-1?'disabled':''}>▼</button>` : `
           <button class="mini" title="수정" onclick="openPackModal('${it.id}')">✏️</button>
-          <button class="mini" title="삭제" onclick="deletePackItem('${it.id}')">🗑️</button>
+          <button class="mini" title="삭제" onclick="deletePackItem('${it.id}')">🗑️</button>`}
         </div>
       </div>`;
   }).join('');
+}
+function togglePackReorder(){
+  packReorder = !packReorder;
+  document.getElementById('fabAdd').style.display = packReorder ? 'none' : 'flex';
+  renderPack();
+}
+// 같은 묶음(챙길 것 / 챙긴 것) 안에서 한 칸 이동 → 묶음 전체에 0,10,20… 순번을 다시 매겨 저장
+function movePackItem(id, dir){
+  const it = packItems.find(p=> p.id===id); if(!it) return;
+  const g = packItems.filter(p=> !!p.done === !!it.done);
+  const i = g.indexOf(it), j = i + dir;
+  if(j < 0 || j >= g.length) return;
+  [g[i], g[j]] = [g[j], g[i]];
+  const base = it.done ? 100000 : 0;
+  const batch = packDb.batch();
+  g.forEach((p,k)=>{ p.order = base + k*10; batch.update(packCol().doc(p.id), {order: p.order}); });
+  // 화면은 바로 반영 (서버 응답 기다리지 않음)
+  const live = packItems.slice().sort((a,b)=> packKey(a) - packKey(b));
+  packItems = [...live.filter(p=> !p.done), ...live.filter(p=> p.done)];
+  renderPack();
+  batch.commit().catch(e=> alert('순서 저장 실패: ' + e.message));
 }
 function togglePackDone(id){
   const it = packItems.find(p=> p.id===id); if(!it) return;
@@ -1183,7 +1225,7 @@ function togglePackDone(id){
 }
 
 // 크게 보기 (사진 있는 것만 넘겨보기)
-let packViewerList = [], packViewerIndex = -1, packViewerTouchX = null;
+let packViewerList = [], packViewerIndex = -1;
 function viewPackItem(id){
   packViewerList = packItems.filter(p=> p.imageData);
   const idx = packViewerList.findIndex(p=> p.id===id);
@@ -1194,6 +1236,7 @@ function showPackViewer(idx){
   packViewerIndex = (idx + L.length) % L.length;
   const it = L[packViewerIndex];
   document.getElementById('packViewerImg').src = it.imageData;
+  zoomReset();
   document.getElementById('packViewerMemo').innerHTML = `<b>${escapeHtml(it.memo||'')}</b>${it.desc?`<br><span style="opacity:.8">${linkify(it.desc)}</span>`:''}`;
   document.getElementById('packViewerCounter').textContent = `${packViewerIndex+1} / ${L.length}`;
   const multi = L.length > 1;
@@ -1203,14 +1246,73 @@ function showPackViewer(idx){
 }
 function packViewerNext(){ showPackViewer(packViewerIndex + 1); }
 function packViewerPrev(){ showPackViewer(packViewerIndex - 1); }
-function closePackViewer(){ document.getElementById('packViewerOverlay').style.display = 'none'; packViewerIndex = -1; }
-function onViewerTouchStart(ev){ packViewerTouchX = ev.changedTouches[0].clientX; }
-function onViewerTouchEnd(ev){
-  if(packViewerTouchX===null) return;
-  const dx = ev.changedTouches[0].clientX - packViewerTouchX;
-  packViewerTouchX = null;
-  if(Math.abs(dx) > 40){ if(dx < 0) packViewerNext(); else packViewerPrev(); }
+function closePackViewer(){ document.getElementById('packViewerOverlay').style.display = 'none'; packViewerIndex = -1; zoomReset(); }
+
+// 사진 확대: 보기 창 안에서 사진만 (두 손가락 확대·끌어 이동·두 번 탭)
+const ZM = {s:1, x:0, y:0, pts:new Map(), start:null, lastTap:0};
+function zoomApply(){
+  const img = document.getElementById('packViewerImg');
+  img.style.transform = `translate(${ZM.x}px,${ZM.y}px) scale(${ZM.s})`;
 }
+function zoomReset(){ ZM.s = 1; ZM.x = 0; ZM.y = 0; ZM.pts.clear(); ZM.start = null; zoomApply(); }
+function zoomClamp(){
+  const img = document.getElementById('packViewerImg');
+  const w = img.offsetWidth, h = img.offsetHeight;
+  ZM.s = Math.min(5, Math.max(1, ZM.s));
+  if(ZM.s === 1){ ZM.x = 0; ZM.y = 0; return; }
+  ZM.x = Math.min(0, Math.max(w - w*ZM.s, ZM.x));
+  ZM.y = Math.min(0, Math.max(h - h*ZM.s, ZM.y));
+}
+function zoomAt(newS, cx, cy){   // cx,cy: 사진 박스 기준 좌표를 고정점으로 확대
+  const r = newS / ZM.s;
+  ZM.x = cx - (cx - ZM.x) * r; ZM.y = cy - (cy - ZM.y) * r; ZM.s = newS;
+  zoomClamp(); zoomApply();
+}
+(function setupZoom(){
+  const box = document.getElementById('zoomBox');
+  const rel = (e)=>{ const b = box.getBoundingClientRect(); return {x:e.clientX - b.left, y:e.clientY - b.top}; };
+  box.addEventListener('pointerdown', (e)=>{
+    try{ box.setPointerCapture(e.pointerId); }catch(err){}   // 일부 환경에서 실패해도 확대는 계속
+    ZM.pts.set(e.pointerId, rel(e));
+    const P = [...ZM.pts.values()];
+    if(P.length === 2){
+      ZM.start = {d: Math.hypot(P[0].x-P[1].x, P[0].y-P[1].y), s:ZM.s, x:ZM.x, y:ZM.y, cx:(P[0].x+P[1].x)/2, cy:(P[0].y+P[1].y)/2};
+    } else if(P.length === 1){
+      ZM.start = {px:P[0].x, py:P[0].y, x:ZM.x, y:ZM.y, moved:false};
+    }
+  });
+  box.addEventListener('pointermove', (e)=>{
+    if(!ZM.pts.has(e.pointerId) || !ZM.start) return;
+    ZM.pts.set(e.pointerId, rel(e));
+    const P = [...ZM.pts.values()];
+    if(P.length === 2 && ZM.start.d){
+      const d = Math.hypot(P[0].x-P[1].x, P[0].y-P[1].y);
+      const ns = Math.min(5, Math.max(1, ZM.start.s * d / ZM.start.d));
+      const r = ns / ZM.start.s;
+      ZM.s = ns; ZM.x = ZM.start.cx - (ZM.start.cx - ZM.start.x) * r; ZM.y = ZM.start.cy - (ZM.start.cy - ZM.start.y) * r;
+      zoomClamp(); zoomApply();
+    } else if(P.length === 1 && ZM.start.px !== undefined){
+      const dx = P[0].x - ZM.start.px, dy = P[0].y - ZM.start.py;
+      if(Math.abs(dx) + Math.abs(dy) > 6) ZM.start.moved = true;
+      if(ZM.s > 1){ ZM.x = ZM.start.x + dx; ZM.y = ZM.start.y + dy; zoomClamp(); zoomApply(); }
+    }
+  });
+  const end = (e)=>{
+    const wasSingle = ZM.pts.size === 1 && ZM.start && ZM.start.px !== undefined && !ZM.start.moved;
+    const pos = ZM.pts.get(e.pointerId);
+    ZM.pts.delete(e.pointerId);
+    if(wasSingle && pos){
+      const now = Date.now();
+      if(now - ZM.lastTap < 300){ zoomAt(ZM.s > 1 ? 1 : 2.5, pos.x, pos.y); ZM.lastTap = 0; }   // 두 번 탭
+      else ZM.lastTap = now;
+    }
+    const P = [...ZM.pts.values()];   // 두 손가락 중 하나만 뗐으면 남은 손가락으로 이동 이어가기
+    ZM.start = P.length === 1 ? {px:P[0].x, py:P[0].y, x:ZM.x, y:ZM.y, moved:true} : null;
+  };
+  box.addEventListener('pointerup', end);
+  box.addEventListener('pointercancel', end);
+  box.addEventListener('wheel', (e)=>{ e.preventDefault(); const p = rel(e); zoomAt(Math.min(5, Math.max(1, ZM.s * (e.deltaY < 0 ? 1.2 : 1/1.2))), p.x, p.y); }, {passive:false});
+})();
 document.addEventListener('keydown', (ev)=>{
   if(document.getElementById('packViewerOverlay').style.display !== 'flex') return;
   if(ev.key==='ArrowRight') packViewerNext(); else if(ev.key==='ArrowLeft') packViewerPrev(); else if(ev.key==='Escape') closePackViewer();
@@ -1291,7 +1393,10 @@ async function savePackItem(){
       data.imageData = dataUrl;
     } else if(PACK_EDIT.removeImage){ data.imageData = null; }
     if(PACK_EDIT.id){ packCol().doc(PACK_EDIT.id).update(data); }
-    else { packCol().add({imageData:null, ...data, done:false, deletedAt:null, createdAt: firebase.firestore.FieldValue.serverTimestamp()}); }
+    else {
+      const top = packItems.filter(p=> !p.done).reduce((m,p)=> Math.min(m, packKey(p)), 0);
+      packCol().add({imageData:null, ...data, done:false, deletedAt:null, order: Math.min(0, top) - 10, createdAt: firebase.firestore.FieldValue.serverTimestamp()});
+    }
     closePackModal();   // 오프라인이어도 바로 닫힘 (연결되면 올라감)
   }catch(e){ alert('저장 실패: ' + e.message); }
   finally{ btn.disabled = false; btn.textContent = label; }
