@@ -137,6 +137,9 @@
   .iti-item:last-child .iti-line::after{display:none;}
   .iti-item.now .iti-dot{background:var(--accent); box-shadow:0 0 0 4px var(--accent-soft);}
   .iti-item.now .iti-card{border-color:var(--accent); border-width:2px;}
+  .iti-card.tap{cursor:pointer; transition:transform .1s ease, background .1s ease;}
+  .iti-card.tap:active{transform:scale(0.98); background:var(--accent-soft);}
+  .iti-map{font-size:11px; font-weight:700; color:var(--accent); text-align:right; margin-top:4px;}
   .iti-card{
     flex:1 1 auto; min-width:0; background:var(--card); border:1px solid var(--card-border); border-radius:14px;
     padding:10px 14px; box-shadow:var(--shadow); margin-bottom:14px;
@@ -600,7 +603,7 @@ function switchMode(m){
   const T = TRIP.name, D = TRIP.dateText;
   const titles = {
     weather: [`🌤️ ${T} 여행 날씨`, `${D} · 시간별 기온·강수량`, '데이터 출처: Open-Meteo.com (무료 기상 예보 API) · 예보는 갱신 시점 기준 최신값입니다.'],
-    itinerary: [`${TRIP.emoji} ${T} 여행 일정`, `${D} · 시간별 상세 일정 (날짜 탭을 길게 누르면 순서 변경)`, '가격은 2인 기준 예상 금액이며 실제와 다를 수 있습니다.'],
+    itinerary: [`${TRIP.emoji} ${T} 여행 일정`, `${D} · 시간별 상세 일정 (날짜 탭을 길게 누르면 순서 변경)`, '카드를 누르면 구글 지도가 열려요 (이동은 길찾기) · 가격은 2인 기준 예상 금액이며 실제와 다를 수 있습니다.'],
     budget: [`💰 ${T} 예산·체크`, `${D} · 예산 요약, 쇼핑 목록, 필수 확인사항`, '✏️ 수정 · 🗑️ 삭제(휴지통에서 복원 가능). 체크·수정 내용은 함께 여행하는 모두에게 공유됩니다.'],
     pack: ['🎒 여행 준비물', '사진·메모로 등록하고, 챙긴 건 눌러서 체크하세요', '카드를 누르면 챙김 체크 · 사진을 누르면 크게 보기 · 사진과 메모는 함께 여행하는 모두에게 공유됩니다. 여권번호 같은 민감한 정보는 올리지 마세요.'],
   };
@@ -621,6 +624,17 @@ function nowMinIn(dateStr){
   if(todayStr()!==dateStr) return null;
   const p = new Intl.DateTimeFormat('en-GB',{timeZone:TRIP.timezone, hour:'2-digit', minute:'2-digit', hour12:false}).format(new Date());
   return toMin(p);
+}
+// 구글 지도 열기: map이 문자열이면 장소 검색, {from,to,mode}면 길찾기 (폰에서는 구글 지도 앱으로 열림)
+function mapUrl(m){
+  if(typeof m === 'string') return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(m);
+  return 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(m.from)
+    + '&destination=' + encodeURIComponent(m.to) + '&travelmode=' + (m.mode || 'transit');
+}
+function openMap(cKey, i){
+  const e = (ITINERARY[cKey] || [])[i];
+  if(!e || !e.map) return;
+  window.open(mapUrl(e.map), '_blank', 'noopener');
 }
 function renderItineraryPanels(){
   const panels = document.getElementById('itiPanels');
@@ -647,13 +661,14 @@ function renderItineraryPanels(){
         <div class="iti-item${i===nowIdx?' now':''}">
           <div class="iti-time"><div class="t">${e.t||''}</div>${e.dur?`<div class="dur">${e.dur}</div>`:''}</div>
           <div class="iti-line"><div class="iti-dot">${itiIcon(e)}</div></div>
-          <div class="iti-card">
+          <div class="iti-card${e.map?' tap':''}"${e.map?` onclick="openMap('${contentKeyOf(dateStr)}',${i})"`:''}>
             <div class="iti-title-row">
               <div class="iti-title">${escapeHtml(e.title)}</div>
               <div>${e.price?`<div class="iti-price">${money(e.price)}</div>`:''}${e.personal?`<div class="iti-personal">개인 ${money(e.personal, e.personalUnit)}</div>`:''}</div>
             </div>
             ${e.detail?`<div class="iti-detail">${escapeHtml(e.detail)}</div>`:''}
             ${e.note?`<div class="iti-note">💡 ${escapeHtml(e.note)}</div>`:''}
+            ${e.map?`<div class="iti-map">${typeof e.map==='object'?'🧭 길찾기':'🗺️ 지도'} ›</div>`:''}
           </div>
         </div>`;
     }).join('');
